@@ -33,7 +33,7 @@ export const OPTIONS = [
   { id: 'lips', group: 'Nez & bouche', label: 'Lèvres', values: ['fines', 'moyennes', 'pulpeuses'] },
   { id: 'lipColor', group: 'Nez & bouche', label: 'Couleur des lèvres', kind: 'color', values: LIPS },
   { id: 'mouthW', group: 'Nez & bouche', label: 'Largeur de bouche', kind: 'range', values: [-2, -1, 0, 1, 2] },
-  { id: 'hairTop', group: 'Cheveux', label: 'Coupe (dessus)', values: ['court', 'raie', 'frange', 'rideau', 'mèche', 'banane', 'piques', 'arrière', 'iroquoise', 'rasé', 'dégradé', 'boucles', 'afro', 'chauve'] },
+  { id: 'hairTop', group: 'Cheveux', label: 'Coupe (dessus)', values: ['court', 'raie', 'frange', 'rideau', 'mèche', 'banane', 'piques', 'arrière', 'iroquoise', 'rasé', 'dégradé', 'boucles', 'décoiffé', 'afro', 'chauve'] },
   { id: 'hairBack', group: 'Cheveux', label: 'Longueur', values: ['aucune', 'nuque', 'carré', 'épaules', 'long', 'très long', 'queue', 'chignon', 'deux chignons', 'couettes', 'tresses', 'locks'] },
   { id: 'hairTex', group: 'Cheveux', label: 'Texture', values: ['lisse', 'ondulé', 'bouclé', 'crépu'] },
   { id: 'hairVol', group: 'Cheveux', label: 'Volume', values: ['plat', 'normal', 'volumineux'] },
@@ -58,9 +58,9 @@ export const OPTIONS = [
 
 export const DEFAULT = {
   skin: '#C98A55', face: 'ovale', faceW: 0, ears: 'moyennes', cheeks: 'aucune', freckles: 'aucune', mole: 'aucun', dimples: 'non',
-  eyeShape: 'amande', eyeColor: '#3B2314', eyeSize: 0, eyeGap: 0, lashes: 'fins', brows: 'épais',
+  eyeShape: 'amande', eyeColor: '#3B2314', eyeSize: 1, eyeGap: 0, lashes: 'fins', brows: 'épais',
   nose: 'droit', noseSize: 0, lips: 'moyennes', lipColor: 'naturel', mouthW: 0,
-  hairTop: 'boucles', hairBack: 'nuque', hairTex: 'bouclé', hairVol: 'volumineux', hairColor: '#2B1D14', highlights: 'aucune',
+  hairTop: 'décoiffé', hairBack: 'nuque', hairTex: 'bouclé', hairVol: 'volumineux', hairColor: '#2B1D14', highlights: 'aucune',
   beard: 'aucune', mustache: 'aucune', glasses: 'aucune', glassesColor: '#111111', headwear: 'aucun', headwearColor: '#16141C',
   earrings: 'aucune', piercing: 'aucun', jewelColor: '#C9A227', necklace: 'aucun',
   top: 'sweat capuche', topColor: '#16141C', top2Color: '#F3F4F6', motif: 'virgule', bg: '#0D0B14',
@@ -179,6 +179,7 @@ function hairTopPoints(av, g) {
   if (style === 'chauve') return null;
   if (style === 'banane') V += 16;
   if (style === 'boucles') V += 14;
+  if (style === 'décoiffé') V += 10;
   if (style === 'arrière' || style === 'rasé' || style === 'dégradé') V = Math.min(V, style === 'rasé' ? 2 : 8);
   let outer;
   if (style === 'afro') {
@@ -198,6 +199,8 @@ function hairTopPoints(av, g) {
     frange: [[x + w - 1, y - 4], [x + w - 4, y - h * 0.26], [x, y - h * 0.3], [x - w + 4, y - h * 0.26], [x - w + 1, y - 4]],
     rideau: [[x + w - 1, y - 2], [x + w - 6, y - h * 0.24], [x + w * 0.35, y - h * 0.42], [x, y - h * 0.64], [x - w * 0.35, y - h * 0.42], [x - w + 6, y - h * 0.24], [x - w + 1, y - 2]],
     mèche: [[x + w - 1, y - 2], [x + w - 4, y - h * 0.22], [x + w * 0.3, y - h * 0.36], [x - w * 0.3, y - h * 0.56], [x - w + 4, y - h * 0.5], [x - w + 2, y - 6]],
+    // frange bouclée qui tombe sur le front, comme sur la planche peinte
+    décoiffé: [[x + w + 2, y - 2], [x + w - 6, y - h * 0.3], [x + w * 0.55, y - h * 0.42], [x + w * 0.35, y - h * 0.22], [x + w * 0.1, y - h * 0.4], [x - w * 0.12, y - h * 0.18], [x - w * 0.35, y - h * 0.38], [x - w * 0.6, y - h * 0.24], [x - w + 4, y - h * 0.32], [x - w - 2, y - 2]],
     boucles: [[x + w - 1, y - 6], [x + w - 6, y - h * 0.38], [x + w * 0.3, y - h * 0.5], [x, y - h * 0.44], [x - w * 0.35, y - h * 0.52], [x - w + 6, y - h * 0.36], [x - w + 1, y - 6]],
   };
   const high = [[x + w - 2, y - 10], [x + w - 8, y - h * 0.55], [x + w * 0.45, y - h * 0.76], [x, y - h * 0.72], [x - w * 0.45, y - h * 0.76], [x - w + 8, y - h * 0.55], [x - w + 2, y - 10]];
@@ -260,7 +263,7 @@ function eyeWhite(shape, s) {
     case 'tombant': return `M${k(-12)} ${k(-2)}Q${k(-2)} ${k(-11)} ${k(12)} ${k(3)}Q0 ${k(9)} ${k(-12)} ${k(-2)}Z`;
     case 'relevé': return `M${k(-12)} ${k(2)}Q${k(-2)} ${k(-10)} ${k(13)} ${k(-4)}Q${k(2)} ${k(8)} ${k(-12)} ${k(2)}Z`;
     case 'paupière': return `M${k(-12)} ${k(-1)}Q0 ${k(-6)} ${k(12)} ${k(-1)}Q0 ${k(9)} ${k(-12)} ${k(-1)}Z`;
-    default: return `M${k(-12)} 0Q0 ${k(-11)} ${k(12)} 0Q0 ${k(9)} ${k(-12)} 0Z`; // amande
+    default: return `M${k(-12)} 0Q0 ${k(-15)} ${k(12)} 0Q0 ${k(11)} ${k(-12)} 0Z`; // amande
   }
 }
 function eye(av, x, y, side, mode) {
@@ -286,10 +289,14 @@ function eye(av, x, y, side, mode) {
   if (mode === 'angry') lid = `<path d="M-16 -20H16V${f1(-1 * sc)}L-16 ${f1(-9 * sc)}Z" fill="${skin}"/><path d="M-14 ${f1(-8.5 * sc)}L14 ${f1(-1.5 * sc)}" stroke="${ink}" stroke-width="3"/>`;
   const lashes = av.lashes === 'longs' ? `<path d="M${f1(10 * sc)} ${f1(-5 * sc)}l7 -5M${f1(12 * sc)} ${f1(-1 * sc)}l8 -2M${f1(6 * sc)} ${f1(-8 * sc)}l4 -6" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`
     : av.lashes === 'fins' ? `<path d="M${f1(11 * sc)} ${f1(-3 * sc)}l5 -3" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>` : '';
-  return T(`<clipPath id="${id}"><path d="${white}"/></clipPath><path d="${white}" fill="#fff"/>
-    <g clip-path="url(#${id})"><circle cx="${ox}" cy="${oy + 1}" r="${f1(ir)}" fill="${av.eyeColor}"/><circle cx="${ox}" cy="${oy + 1}" r="${f1(ir * 0.5)}" fill="#120c0c"/>
-    <circle cx="${ox - 2.2}" cy="${oy - 2}" r="${f1(ir * 0.3)}" fill="#fff"/>${lid}</g>
-    <path d="${white}" fill="none" stroke="${ink}" stroke-width="2.6"/>${mode === 'halfLid' || mode === 'angry' ? '' : lashes}`);
+  const ig = nid('i'), R = ir * 1.3;
+  return T(`<defs><linearGradient id="${ig}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(av.eyeColor, -0.55)}"/><stop offset=".55" stop-color="${av.eyeColor}"/><stop offset="1" stop-color="${shade(av.eyeColor, 0.35)}"/></linearGradient></defs>
+    <clipPath id="${id}"><path d="${white}"/></clipPath><path d="${white}" fill="#f6f1ee"/>
+    <g clip-path="url(#${id})"><circle cx="${ox}" cy="${oy + 1}" r="${f1(R)}" fill="url(#${ig})"/><circle cx="${ox}" cy="${oy + 1}" r="${f1(R * 0.45)}" fill="#0d0809"/>
+    <circle cx="${ox - R * 0.35}" cy="${oy - R * 0.3}" r="${f1(R * 0.26)}" fill="#fff"/><circle cx="${ox + R * 0.38}" cy="${oy + R * 0.42}" r="${f1(R * 0.12)}" fill="#fff" opacity=".8"/>
+    <path d="M-20 -20H20V${f1(-5.5 * sc)}Q0 ${f1(-12 * sc)} -20 ${f1(-5.5 * sc)}Z" fill="#000" opacity=".18"/>${lid}</g>
+    <path d="${white}" fill="none" stroke="${ink}" stroke-width="1.4" opacity=".6"/>
+    ${mode === 'halfLid' || mode === 'angry' ? '' : `<path d="M${f1(-12.5 * sc)} ${f1(0.5 * sc)}Q${f1(-2 * sc)} ${f1(-11.5 * sc)} ${f1(12.5 * sc)} ${f1(-1 * sc)}L${f1(16 * sc)} ${f1(-4.5 * sc)}" stroke="${ink}" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}${mode === 'halfLid' || mode === 'angry' ? '' : lashes}`);
 }
 const BROWS = {
   droits: ['M-12 0L12 -2', 4.6], arqués: ['M-12 2Q0 -8 12 1', 4.4], épais: ['M-13 1Q0 -5 13 0', 7], fins: ['M-12 2Q0 -6 12 1', 2.4],
@@ -312,7 +319,7 @@ const NOSES = {
 };
 function nose(av) {
   const k = 1 + av.noseSize * 0.1;
-  return `<g transform="translate(${CX} ${CY + 24}) scale(${k})"><path d="${NOSES[av.nose] || NOSES.droit}" stroke="${shade(av.skin, -0.32)}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return `<g transform="translate(${CX} ${CY + 24}) scale(${k})"><path d="M-7 -2Q-9 4 -2 5" fill="${shade(av.skin, -0.25)}" opacity=".35"/><path d="${NOSES[av.nose] || NOSES.droit}" stroke="${shade(av.skin, -0.38)}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
 function lipColor(av) { return av.lipColor === 'naturel' ? shade(av.skin, -0.28) : av.lipColor; }
 function mouth(av, g, mode) {
@@ -598,7 +605,7 @@ export function renderPose(av0, id = 1, { size = 300, bg = true } = {}) {
   const { y: ey, xs: ex } = eyePositions(av, g);
   const hood = p.hood, hijabOn = av.headwear === 'hijab';
   const showHair = !hood && !hijabOn;
-  const tex = av.hairTop === 'piques' ? 'pointes' : av.hairTop === 'boucles' && av.hairTex === 'lisse' ? 'bouclé' : av.hairTop === 'rasé' ? 'lisse' : av.hairTex;
+  const tex = av.hairTop === 'piques' ? 'pointes' : ['boucles', 'décoiffé'].includes(av.hairTop) && av.hairTex === 'lisse' ? 'bouclé' : av.hairTop === 'rasé' ? 'lisse' : av.hairTex;
 
   let back = '';
   if (showHair) for (const sh of hairBackShapes(av, g)) back += `<path d="${texturedPath(sh, av.hairTex)}" fill="${hairC}" stroke="${hairLine}" stroke-width="2.5"/>`;
@@ -614,7 +621,14 @@ export function renderPose(av0, id = 1, { size = 300, bg = true } = {}) {
   }
   head += hijab(av, g, 'back');
   if (!hood) head += ears(av, g);
-  head += `<path d="${facePath(g)}" fill="${av.skin}" stroke="${skinLine}" stroke-width="2.5"/>`;
+  const sk = nid('s'), fp = facePath(g);
+  head += `<defs><radialGradient id="${sk}" cx=".45" cy=".42" r=".7"><stop offset="0" stop-color="${shade(av.skin, 0.12)}"/><stop offset=".6" stop-color="${av.skin}"/><stop offset="1" stop-color="${shade(av.skin, -0.18)}"/></radialGradient></defs>`;
+  head += `<path d="${fp}" fill="url(#${sk})" stroke="${skinLine}" stroke-width="2.2"/>`;
+  // ombre portée des cheveux sur le front + ombre sous la mâchoire
+  if (showHair && av.hairTop !== 'chauve' && av.hairTop !== 'rasé') {
+    const cl = nid('c');
+    head += `<clipPath id="${cl}"><path d="${fp}"/></clipPath><g clip-path="url(#${cl})"><path d="M${CX - g.w - 10} ${CY - g.h * 0.55}Q${CX} ${CY - g.h * 0.1} ${CX + g.w + 10} ${CY - g.h * 0.55}V${CY - g.h - 20}H${CX - g.w - 10}Z" fill="${shade(av.skin, -0.3)}" opacity=".35"/></g>`;
+  }
   if (av.cheeks !== 'aucune' || p.eyes === 'heart' || p.mouth === 'kiss') {
     const o = av.cheeks === 'très rosées' ? 0.55 : 0.32;
     head += ex.map((x) => `<ellipse cx="${x + (x < CX ? -6 : 6)}" cy="${CY + 26}" rx="12" ry="7" fill="#ff6b81" opacity="${o}"/>`).join('');
@@ -625,6 +639,7 @@ export function renderPose(av0, id = 1, { size = 300, bg = true } = {}) {
   if (av.mole !== 'aucun') { const [mx, my] = { joue: [CX + 30, CY + 30], lèvre: [CX + 16, CY + 40], œil: [ex[1] + 14, ey + 14] }[av.mole]; head += `<circle cx="${mx}" cy="${my}" r="2.6" fill="#3b2418"/>`; }
   head += facialHair(av, g);
   head += nose(av);
+  head += `<ellipse cx="${CX + 3}" cy="${CY + 18}" rx="2.4" ry="6" fill="#fff" opacity=".22"/>`; // reflet de l'arête du nez
   head += mouth(av, g, p.mouth);
   // yeux
   const modes = p.eyes === 'wink' ? ['open', 'happy'] : [p.eyes, p.eyes];
@@ -640,7 +655,17 @@ export function renderPose(av0, id = 1, { size = 300, bg = true } = {}) {
         const cap = [[CX - g.w - 1, CY - 2], [CX - g.w - 2, CY - g.h * 0.45], [CX - g.w * 0.7, CY - g.h - 2], [CX, CY - g.h - 3], [CX + g.w * 0.7, CY - g.h - 2], [CX + g.w + 2, CY - g.h * 0.45], [CX + g.w + 1, CY - 2], [CX + g.w - 8, CY - g.h * 0.5], [CX, CY - g.h * 0.62], [CX - g.w + 8, CY - g.h * 0.5]];
         head += `<path d="${texturedPath(cap, 'lisse')}" fill="${hairC}" opacity="${av.hairTop === 'iroquoise' ? 0.25 : 0.55}"/>`;
       }
-      head += `<path d="${d}" fill="${hairC}" stroke="${hairLine}" stroke-width="2.5" ${av.hairTop === 'rasé' ? 'opacity=".85"' : ''}/>`;
+      const hg = nid('hg');
+      head += `<defs><linearGradient id="${hg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hairC, 0.06)}"/><stop offset="1" stop-color="${shade(hairC, -0.3)}"/></linearGradient></defs>`;
+      head += `<path d="${d}" fill="url(#${hg})" stroke="${hairLine}" stroke-width="2.5" ${av.hairTop === 'rasé' ? 'opacity=".85"' : ''}/>`;
+      if (!['rasé', 'chauve'].includes(av.hairTop)) {
+        const hc = nid('hc'), lt = shade(hairC, hairC === '#0F0D0C' || hairC === '#1E1916' ? 0.3 : 0.35);
+        const strands = [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map((t, i) => {
+          const x0 = CX + t * g.w, y0 = CY - g.h - 6 - (i % 2) * 8;
+          return `M${f1(x0 - 6)} ${f1(y0)}q${8 + t * 6} 10 ${4 + t * 10} 22`;
+        }).join('');
+        head += `<clipPath id="${hc}"><path d="${d}"/></clipPath><g clip-path="url(#${hc})" stroke="${lt}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".55"><path d="${strands}"/></g>`;
+      }
       if (av.highlights !== 'aucune') head += `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})" stroke="${av.highlights}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"><path d="M${CX - 30} ${CY - g.h - 30}Q${CX - 40} ${CY - g.h + 10} ${CX - 44} ${CY - 20}"/><path d="M${CX + 10} ${CY - g.h - 30}Q${CX + 6} ${CY - g.h + 10} ${CX + 2} ${CY - g.h * 0.5}"/><path d="M${CX + 40} ${CY - g.h - 20}Q${CX + 46} ${CY - g.h + 20} ${CX + 48} ${CY - 20}"/></g>`;
       if (tex === 'lisse' || tex === 'ondulé') head += `<path d="M${CX - 20} ${CY - g.h - 4}Q${CX - 30} ${CY - g.h * 0.75} ${CX - 40} ${CY - g.h * 0.55}M${CX + 14} ${CY - g.h - 6}Q${CX + 24} ${CY - g.h * 0.8} ${CX + 36} ${CY - g.h * 0.6}" stroke="${hairLine}" stroke-width="2" fill="none" opacity=".55"/>`;
     }
@@ -658,6 +683,9 @@ export function renderPose(av0, id = 1, { size = 300, bg = true } = {}) {
 
   const fx = frontFx(av, id, g);
 
-  const body = `${bg ? background(av.bg) : ''}${backFx(av, id)}${back}${hijabOn ? '' : neck}${clothing(av, p)}${hijabOn ? '' : necklace(av)}${braids(av, g, hairC)}${locks(av, g, hairC)}${tilted}${fx}`;
+  // halo violet autour du personnage, comme l'éclairage néon de la planche
+  const glow = nid('gl');
+  const glowDef = `<defs><filter id="${glow}" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feFlood flood-color="#8b5cf6" flood-opacity=".75"/><feComposite in2="d" operator="in" result="g"/><feGaussianBlur in="g" stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  const body = `${bg ? background(av.bg) : ''}${glowDef}${backFx(av, id)}<g filter="url(#${glow})">${back}${hijabOn ? '' : neck}${clothing(av, p)}${hijabOn ? '' : necklace(av)}${braids(av, g, hairC)}${locks(av, g, hairC)}${tilted}</g>${fx}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 300 300">${body}</svg>`;
 }
