@@ -86,6 +86,11 @@ public final class Renderer {
         clip.addRoundRect(new RectF(0, 0, w, size), size * 0.09f, size * 0.09f, Path.Direction.CW);
         cv.clipPath(clip);
         String caption;
+        if (r.isExtra()) {
+            Bitmap x = load("extra/" + r.extra + ".webp");
+            if (x != null) cv.drawBitmap(x, null, new Rect(0, 0, size, size), img);
+            return out;
+        }
         if (duo) {
             Data.Duo d = store.data.duo(r.duo);
             layer(cv, myPack, d.me, d.meDeco, new Rect(0, 0, size, size));

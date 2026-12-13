@@ -1,3 +1,4 @@
+import { EXTRAS } from './extras.js';
 import { analyze } from './nlp.js';
 import { timeSignals, calendarSignals, fetchWeather, mergeTags, TAG_LABELS } from './context.js';
 import { rankStickers } from './ranker.js';
@@ -131,7 +132,7 @@ function autoReply(msg) {
   if (!packOf(f.pack)) return;
   const id = current;
   const intents = msg.type === 'text' ? analyze(msg.text).intents
-    : msg.recipe.kind === 'solo' ? tileById(msg.recipe.tile).int : DUOS.find((d) => d.id === msg.recipe.duo).int;
+    : msg.recipe.kind === 'solo' ? tileById(msg.recipe.tile).int : msg.recipe.kind === 'extra' ? EXTRAS.find((e) => e.id === msg.recipe.extra).int : DUOS.find((d) => d.id === msg.recipe.duo).int;
   const [best] = rankStickers({ text: intents, ctx: context(), mode: 'typing', hasFriend: false, limit: 3 })
     .sort(() => Math.random() - 0.5).slice(0, 1);
   if (!best) return;
@@ -180,7 +181,7 @@ function renderInsights(ctx, sugg) {
     `<tr class="${m.negated ? 'neg' : ''}"><td>${esc(m.label)}</td><td>${m.kind}</td><td>${m.intent}</td><td>${m.w.toFixed(2)}</td><td>${m.negated ? 'nié' : ''}</td></tr>`).join('');
   $('#tokens').textContent = lastAnalysis.tokens.join(' · ');
   $('#ranking').innerHTML = sugg.slice(0, 6).map((r) =>
-    `<li>${r.kind === 'duo' ? `👥 ${r.duo}` : `#${r.tile} ${tileById(r.tile).name}${r.deco ? ' + ' + r.deco : ''}${r.caption ? ' « ' + esc(r.caption) + ' »' : ''}`}
+    `<li>${r.kind === 'extra' ? `⭐ bonus ${r.extra}` : r.kind === 'duo' ? `👥 ${r.duo}` : `#${r.tile} ${tileById(r.tile).name}${r.deco ? ' + ' + r.deco : ''}${r.caption ? ' « ' + esc(r.caption) + ' »' : ''}`}
      <small>${r.score.toFixed(2)} = ${r.why.text.toFixed(2)} texte + 0,35×${r.why.ctx.toFixed(2)} ctx</small></li>`).join('');
 }
 
@@ -229,7 +230,7 @@ function pickFrom(container) {
   return (e) => {
     const b = e.target.closest('.pick'); if (!b) return;
     const r = container()._items[+b.dataset.i];
-    const recipe = r.kind === 'duo' ? { kind: 'duo', duo: r.duo } : { kind: 'solo', tile: r.tile, deco: r.deco, caption: r.caption };
+    const recipe = r.kind === 'extra' ? { kind: 'extra', extra: r.extra } : r.kind === 'duo' ? { kind: 'duo', duo: r.duo } : { kind: 'solo', tile: r.tile, deco: r.deco, caption: r.caption };
     send({ type: 'sticker', recipe });
     $('#input').value = '';
     update();

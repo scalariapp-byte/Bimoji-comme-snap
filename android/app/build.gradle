@@ -46,6 +46,14 @@ tasks.register('copyAvatarEditor', Sync) {
     }
     into webAssets.map { it.dir('web') }
 }
+// Stickers bonus découpés dans tes planches (assets/extra) : servis au clavier et au rendu.
+def extraAssets = layout.buildDirectory.dir('generated/extraassets')
+tasks.register('copyExtras', Sync) {
+    from(rootProject.file('../assets/extra'))
+    into extraAssets.map { it.dir('extra') }
+}
+android.sourceSets.main.assets.srcDirs += extraAssets
+preBuild.dependsOn 'copyExtras'
 android.sourceSets.main.assets.srcDirs += webAssets
 preBuild.dependsOn 'copyAvatarEditor'
 

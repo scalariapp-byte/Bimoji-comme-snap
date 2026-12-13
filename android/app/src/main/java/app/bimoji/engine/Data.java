@@ -25,6 +25,7 @@ public final class Data {
     public static final class Tile { public int id; public String name; public boolean hat; public LinkedHashMap<String, Double> intW; public double pop; }
     public static final class Deco { public String id, label; public boolean topical; public LinkedHashMap<String, Double> ctx, intW; public Set<Integer> compat; }
     public static final class Caption { public String text; public LinkedHashMap<String, Double> intW; public Set<Integer> compat; }
+    public static final class Extra { public String id; public LinkedHashMap<String, Double> intW; }
     public static final class Duo { public String id, fx, meDeco, friendDeco, caption; public int me, friend; public LinkedHashMap<String, Double> intW, ctx; }
 
     public final List<Entry> entries = new ArrayList<>();
@@ -35,6 +36,7 @@ public final class Data {
     public final List<Deco> decos = new ArrayList<>();
     public final List<Caption> captions = new ArrayList<>();
     public final List<Duo> duos = new ArrayList<>();
+    public final List<Extra> extras = new ArrayList<>();
 
     public Data(String json) throws JSONException {
         JSONObject o = new JSONObject(json);
@@ -83,6 +85,12 @@ public final class Data {
             x.friendDeco = d.isNull("friendDeco") ? null : d.getString("friendDeco");
             x.caption = d.getString("caption"); x.intW = weights(d.getJSONArray("int")); x.ctx = weights(d.getJSONArray("ctx"));
             duos.add(x);
+        }
+        JSONArray xs = o.optJSONArray("extras");
+        if (xs != null) for (int i = 0; i < xs.length(); i++) {
+            Extra x = new Extra();
+            x.id = xs.getJSONObject(i).getString("id"); x.intW = weights(xs.getJSONObject(i).getJSONArray("int"));
+            extras.add(x);
         }
     }
 

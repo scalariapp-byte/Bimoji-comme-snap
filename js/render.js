@@ -28,6 +28,7 @@ function layer(tileId, decoId, pack, flip = false) {
  * @param packs   { me: string[16], friend?: string[16] } URLs des vignettes
  */
 export function stickerHTML(recipe, packs) {
+  if (recipe.kind === 'extra') return `<div class="stk" title="Bimoji"><div class="layer"><img src="assets/extra/${esc(recipe.extra)}.webp" alt="Bimoji" draggable="false"></div></div>`;
   if (recipe.kind === 'duo') {
     const duo = DUOS.find((d) => d.id === recipe.duo);
     if (!duo || !packs.friend) return '';

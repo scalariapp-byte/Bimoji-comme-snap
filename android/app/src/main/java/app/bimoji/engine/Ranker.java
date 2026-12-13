@@ -10,14 +10,19 @@ import java.util.Map;
 /** score = texte + 0,35 × contexte ; portage exact de js/ranker.js. */
 public final class Ranker {
     public static final double CTX_WEIGHT = 0.35, MIN_TEXT = 0.3, ADDON = 0.85;
+    public static final double EXTRA_BONUS = 0.03;
+    public static final int MAX_EXTRAS = 5;
 
     /** Recette d'un sticker : pose (+ décor) (+ légende), ou scène à deux. */
     public static final class Recipe {
-        public final String duo, deco, caption; public final int tile; public double score, why_text, why_ctx;
+        public final String duo, deco, caption; public final int tile; public String extra; public double score, why_text, why_ctx;
         Recipe(int tile, String deco, String caption, String duo) { this.tile = tile; this.deco = deco; this.caption = caption; this.duo = duo; }
         public boolean isDuo() { return duo != null; }
-        public String key() { return duo != null ? duo : tile + "|" + (deco == null ? "" : deco) + "|" + (caption == null ? "" : caption); }
+        public boolean isExtra() { return extra != null; }
+        public String key() { return extra != null ? "x:" + extra : duo != null ? duo : tile + "|" + (deco == null ? "" : deco) + "|" + (caption == null ? "" : caption); }
+        static Recipe extra(String id) { Recipe r = new Recipe(0, null, null, null); r.extra = id; return r; }
         public static Recipe parse(String key) {
+            if (key.startsWith("x:")) return extra(key.substring(2));
             if (!key.contains("|")) return new Recipe(0, null, null, key);
             String[] p = key.split("\\|", -1);
             return new Recipe(Integer.parseInt(p[0]), p[1].isEmpty() ? null : p[1], p[2].isEmpty() ? null : p[2], null);
@@ -97,6 +102,22 @@ public final class Ranker {
                 out.add(r);
             }
         }
+
+        // Stickers bonus : en frappe, seulement s'ils collent au texte, les MAX_EXTRAS meilleurs.
+        List<Recipe> extras = new ArrayList<>();
+        for (Data.Extra e : data.extras) {
+            double t = dot(e.intW, text);
+            if (typing && t < MIN_TEXT) continue;
+            Recipe r = Recipe.extra(e.id);
+            r.score = typing ? t + EXTRA_BONUS : 0;
+            r.why_text = t;
+            extras.add(r);
+        }
+        if (typing) {
+            extras.sort((a, b) -> Double.compare(b.score, a.score));
+            if (extras.size() > MAX_EXTRAS) extras = new ArrayList<>(extras.subList(0, MAX_EXTRAS));
+        }
+        out.addAll(extras);
 
         out.sort((a, b) -> Double.compare(b.score, a.score));
         if (!typing) return out;

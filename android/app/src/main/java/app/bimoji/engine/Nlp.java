@@ -105,7 +105,7 @@ public final class Nlp {
                 for (int k = 0; k < L && q != 0; k++) {
                     String tok = tokens.get(i + k).t, kw = e.toks[k];
                     double s = fuzzyEq(tok, kw);
-                    if (s == 0 && i + k == n - 1 && k == L - 1 && typingLast && tok.length() >= 3 && kw.startsWith(tok)) { s = 0.6; partial = true; }
+                    if (s == 0 && i + k == n - 1 && k == L - 1 && typingLast && tok.length() >= 4 && kw.startsWith(tok)) { s = 0.6; partial = true; }
                     if (k > 0 && tokens.get(i + k).clause != tokens.get(i).clause) s = 0;
                     q *= s;
                 }

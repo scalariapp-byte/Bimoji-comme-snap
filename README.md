@@ -57,6 +57,7 @@ Ouvre « Alex », tape `mdr`, `jai faaaim`, `bon anniv`, `il pleut`, `j'ai pas f
 | `js/render.js` | Recompose un sticker depuis sa recette `{pose, décor, légende}` ou `{duo}` |
 | `js/restyle.js`, `peint.html`, `js/paint-editor.js` | Style peint : recoloration zone par zone des 16 vignettes peintes (ombres et reflets gardés) |
 | `tools/build-masks.py` | Calcule une fois les masques cheveux / peau / sweat / fond de la planche (`assets/pack/masks`) |
+| `js/extras.js`, `tools/cut-extras.py` | 150 stickers bonus découpés dans tes planches (GG, EZ, SUS, BRUH, RIP…), proposés selon le message |
 | `js/avatar.js` | Avatar vectoriel paramétrique : 40 catégories, 378 options, 16 poses + portrait, ancrage des chapeaux |
 | `js/avatar-pack.js` | Rend les 16 poses et les calques de décor de l'avatar en images (pack utilisable comme une planche) |
 | `avatar.html`, `js/editor.js` | Éditeur d'avatar (web et Android) |

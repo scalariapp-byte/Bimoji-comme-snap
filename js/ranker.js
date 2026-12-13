@@ -3,6 +3,10 @@
 // Mode "drawer" : tiroir complet, trié par contexte seul (événements et heure en tête).
 
 import { TILES, DECOS, CAPTIONS, DUOS } from './pack.js';
+import { EXTRAS } from './extras.js';
+
+export const EXTRA_BONUS = 0.03; // un sticker bonus est fait pour ce mot précis (« GG », « SUS »…)
+export const MAX_EXTRAS = 5;
 
 export const CTX_WEIGHT = 0.35;
 export const MIN_TEXT = 0.3;
@@ -64,6 +68,16 @@ export function rankStickers({ text = {}, ctx = {}, mode = 'typing', hasFriend =
       out.push({ kind: 'duo', duo: duo.id, score, why: { text: t, ctx: x } });
     }
   }
+
+  // Stickers bonus : en frappe, seulement s'ils collent au texte, les 5 meilleurs.
+  const extras = [];
+  for (const e of EXTRAS) {
+    const t = dot(e.int, text);
+    if (typing && t < MIN_TEXT) continue;
+    extras.push({ kind: 'extra', extra: e.id, score: typing ? t + EXTRA_BONUS : 0, why: { text: t, ctx: 0 } });
+  }
+  if (typing) { extras.sort((a, b) => b.score - a.score); extras.length = Math.min(extras.length, MAX_EXTRAS); }
+  out.push(...extras);
 
   out.sort((a, b) => b.score - a.score);
   if (!typing) return out;

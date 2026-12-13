@@ -102,7 +102,7 @@ export function analyze(text) {
         const tok = tokens[i + k].t, kw = e.toks[k];
         let s = fuzzyEq(tok, kw);
         // Mot en cours de frappe : "anniv" -> "anniversaire" avant même la fin du mot.
-        if (!s && i + k === n - 1 && k === L - 1 && typingLast && tok.length >= 3 && kw.startsWith(tok)) { s = 0.6; partial = true; }
+        if (!s && i + k === n - 1 && k === L - 1 && typingLast && tok.length >= 4 && kw.startsWith(tok)) { s = 0.6; partial = true; }
         if (k > 0 && tokens[i + k].clause !== tokens[i].clause) s = 0;
         q *= s;
       }
