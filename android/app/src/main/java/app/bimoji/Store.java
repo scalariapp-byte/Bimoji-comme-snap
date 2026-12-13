@@ -58,6 +58,9 @@ public final class Store {
 
     public String myPack() { return p.getString("myPack", "default"); }
     public void setMyPack(String id) { p.edit().putString("myPack", id).apply(); }
+    /** Incrémenté à chaque enregistrement d'avatar ou import de planche (invalide les caches d'images). */
+    public int packVersion() { return p.getInt("packVersion", 0); }
+    public void bumpPackVersion() { p.edit().putInt("packVersion", packVersion() + 1).apply(); }
     public String myBirthday() { return p.getString("myBirthday", ""); }
     public void setMyBirthday(String iso) { p.edit().putString("myBirthday", iso).apply(); }
 

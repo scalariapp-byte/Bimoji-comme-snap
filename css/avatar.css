@@ -1,0 +1,41 @@
+:root { --bg: #0d0b14; --card: #17131f; --line: #2a2337; --txt: #f1edf8; --mut: #9a90ad; --acc: #8b5cf6; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+.ed { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; max-width: 1200px; margin: 0 auto; padding: 16px; }
+.stage { position: sticky; top: 16px; align-self: start; }
+#big svg { width: 100%; height: auto; display: block; border-radius: 22px; }
+.count { color: var(--mut); font-size: 13px; margin: 8px 0; }
+.poses { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.poses button { padding: 0; border: 2px solid transparent; border-radius: 9px; background: none; cursor: pointer; overflow: hidden; }
+.poses button[aria-pressed="true"] { border-color: var(--acc); }
+.poses svg { width: 100%; height: auto; display: block; }
+.actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.actions button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: #2a2337; cursor: pointer; padding: 0 12px; }
+.actions button.primary { background: var(--acc); color: #fff; font-weight: 700; }
+.actions button:disabled { opacity: .4; }
+.status { color: var(--mut); font-size: 14px; min-height: 1.4em; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.tabs button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.opt { margin: 14px 0 20px; }
+.opt h3 { font-size: 15px; margin: 0 0 8px; color: var(--mut); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.grid button { padding: 0; border: 2px solid transparent; border-radius: 12px; background: var(--card); cursor: pointer; overflow: hidden; }
+.grid button[aria-pressed="true"] { border-color: var(--acc); }
+.grid button svg { width: 100%; height: auto; display: block; }
+.grid button span { display: block; font-size: 11px; color: var(--mut); padding: 2px 0 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sw button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--line); cursor: pointer; padding: 0; font-size: 11px; }
+.sw button[aria-pressed="true"] { border-color: #fff; outline: 2px solid var(--acc); }
+.sw label { display: inline-flex; align-items: center; gap: 6px; color: var(--mut); font-size: 13px; margin-left: 4px; }
+.sw input[type=color] { width: 44px; height: 40px; border: 0; background: none; padding: 0; }
+.range { display: flex; gap: 6px; }
+.range button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.range button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .ed { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .stage { position: static; }
+  #big { max-width: 240px; margin: 0 auto; }
+}

@@ -1,6 +1,7 @@
 package app.bimoji;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
@@ -11,14 +12,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,6 +27,7 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,28 +35,23 @@ import java.util.concurrent.Executors;
 import app.bimoji.engine.Ranker.Recipe;
 
 /**
- * Clavier Bimoji : un clavier AZERTY complet + un bandeau de stickers au-dessus.
- * À chaque frappe, le texte avant le curseur est analysé SUR L'APPAREIL (l'app n'a pas
- * la permission Internet) et les stickers adaptés apparaissent. Un tap les insère
- * dans l'app de chat ouverte.
+ * Panneau Bimoji : pas de clavier de lettres. On tape avec son clavier habituel (Gboard,
+ * Samsung…), on bascule sur Bimoji avec la touche 🌐 / ⌨ de ce clavier, et le bouton « ABC »
+ * ramène au clavier précédent.
+ * À l'ouverture, le texte déjà tapé dans le champ est lu et analysé SUR L'APPAREIL (l'app n'a
+ * pas la permission Internet) : la ligne du haut propose les stickers qui collent au message,
+ * la grille dessous tous les stickers triés selon l'heure, la date et l'ami choisi.
  */
 public final class BimojiIME extends InputMethodService {
-    private static final String[] ROWS_LETTERS = {"azertyuiop", "qsdfghjklm", "wxcvbn'"};
-    private static final String[] ROWS_SYMBOLS = {"1234567890", "@#€&_-()/:", "éèàçù\"!?"};
-    private static final String ACCENTS_FROM = "eacuio", ACCENTS_TO = "éàçùîô";
-
     private Store store;
     private Renderer renderer;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private int generation;
+    private int stripGen, gridGen;
 
-    private LinearLayout strip, keys, drawerGrid;
-    private ScrollView drawer;
-    private TextView friendChip, drawerBtn;
-    private final List<TextView> letterKeys = new ArrayList<>();
-    private boolean symbols, shift, capsLock;
-    private long lastShiftTap;
+    private LinearLayout strip, grid;
+    private TextView friendChip, stripTitle;
+    private ScrollView gridScroll;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -84,176 +79,97 @@ public final class BimojiIME extends InputMethodService {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 2));
-        drawerBtn = chip("🙂", v -> toggleDrawer());
-        drawerBtn.setContentDescription("Tous les Bimoji");
-        bar.addView(drawerBtn);
-        friendChip = chip("", v -> cycleFriend());
+        TextView abc = chip("ABC", v -> backToKeyboard(), Ui.ACCENT);
+        abc.setContentDescription("Revenir au clavier");
+        abc.setOnLongClickListener(v -> { pickKeyboard(); return true; });
+        bar.addView(abc);
+        friendChip = chip("", v -> cycleFriend(), Ui.SPECIAL);
         bar.addView(friendChip);
+        TextView title = new TextView(c);
+        title.setText("Bimoji");
+        title.setTextColor(Ui.MUTED);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        title.setGravity(Gravity.CENTER);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView edit = chip("✏️", v -> openEditor(), Ui.SPECIAL);
+        edit.setContentDescription("Modifier mon avatar");
+        bar.addView(edit);
+        TextView del = chip("⌫", v -> { tap(v); deleteOne(); }, Ui.SPECIAL);
+        del.setContentDescription("Effacer");
+        bar.addView(del);
+        root.addView(bar);
+
+        stripTitle = label("");
+        root.addView(stripTitle);
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
         strip = new LinearLayout(c);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(Ui.dp(c, 2), 0, Ui.dp(c, 2), 0);
         hs.addView(strip);
-        bar.addView(hs, new LinearLayout.LayoutParams(0, Ui.dp(c, 64), 1));
-        root.addView(bar);
+        root.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 76)));
 
-        FrameLayout body = new FrameLayout(c);
-        keys = new LinearLayout(c);
-        keys.setOrientation(LinearLayout.VERTICAL);
-        keys.setPadding(Ui.dp(c, 3), 0, Ui.dp(c, 3), Ui.dp(c, 4));
-        body.addView(keys, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        drawer = new ScrollView(c);
-        drawerGrid = new LinearLayout(c);
-        drawerGrid.setOrientation(LinearLayout.VERTICAL);
-        drawerGrid.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 4));
-        drawer.addView(drawerGrid);
-        drawer.setVisibility(View.GONE);
-        body.addView(drawer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 4 * 54 + 8)));
+        root.addView(label("Tous les Bimoji"));
+        gridScroll = new ScrollView(c);
+        grid = new LinearLayout(c);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), Ui.dp(c, 4));
+        gridScroll.addView(grid);
+        root.addView(gridScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 200)));
 
-        buildKeys();
         updateFriendChip();
         return root;
     }
 
-    private TextView chip(String label, View.OnClickListener l) {
+    private TextView label(String s) {
         TextView t = new TextView(this);
-        t.setText(label);
+        t.setText(s);
+        t.setTextColor(Ui.MUTED);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 2));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private TextView chip(String text, View.OnClickListener l, int bg) {
+        TextView t = new TextView(this);
+        t.setText(text);
         t.setTextColor(Ui.TEXT);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         t.setGravity(Gravity.CENTER);
-        t.setMinWidth(Ui.dp(this, 44));
-        t.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
-        t.setBackground(Ui.pressable(this, Ui.SPECIAL, Ui.KEY_DOWN));
+        t.setMinWidth(Ui.dp(this, 48));
+        t.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        t.setBackground(Ui.pressable(this, bg, Ui.KEY_DOWN));
         t.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44));
         lp.setMargins(0, 0, Ui.dp(this, 4), 0);
         t.setLayoutParams(lp);
         return t;
     }
 
-    // ---------------------------------------------------------------- clavier
-    private void buildKeys() {
-        keys.removeAllViews();
-        letterKeys.clear();
-        String[] rows = symbols ? ROWS_SYMBOLS : ROWS_LETTERS;
-        for (int r = 0; r < rows.length; r++) {
-            LinearLayout row = row();
-            if (r == 2) row.addView(special(symbols ? "" : "⇧", 1.5f, v -> onShift(), null));
-            for (char ch : rows[r].toCharArray()) row.addView(letter(ch));
-            if (r == 2) row.addView(backspace());
-            keys.addView(row);
-        }
-        LinearLayout last = row();
-        last.addView(special(symbols ? "ABC" : "?123", 1.5f, v -> { symbols = !symbols; buildKeys(); }, null));
-        last.addView(special("🌐", 1f, v -> switchKeyboard(), v -> { pickKeyboard(); return true; }));
-        last.addView(letter(','));
-        TextView space = special("espace", 4f, v -> commit(" "), v -> { pickKeyboard(); return true; });
-        last.addView(space);
-        last.addView(letter('.'));
-        last.addView(special("⏎", 1.5f, v -> enter(), null));
-        keys.addView(last);
-        updateShiftLabels();
-    }
-
-    private LinearLayout row() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        return row;
-    }
-
-    private TextView key(String label, float weight, int bg) {
-        TextView k = new TextView(this);
-        k.setText(label);
-        k.setGravity(Gravity.CENTER);
-        k.setTextColor(Ui.TEXT);
-        k.setTextSize(TypedValue.COMPLEX_UNIT_SP, label.length() > 2 ? 14 : 20);
-        k.setBackground(Ui.pressable(this, bg, Ui.KEY_DOWN));
-        k.setSoundEffectsEnabled(true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
-        int m = Ui.dp(this, 2.5f);
-        lp.setMargins(m, m, m, m);
-        k.setLayoutParams(lp);
-        return k;
-    }
-
-    private TextView letter(char ch) {
-        TextView k = key(String.valueOf(ch), 1f, Ui.KEY);
-        k.setTag(ch);
-        if (Character.isLetter(ch)) letterKeys.add(k);
-        k.setOnClickListener(v -> {
-            tap(v);
-            String s = String.valueOf(ch);
-            commit(shift && Character.isLetter(ch) ? s.toUpperCase() : s);
-            if (shift && !capsLock) { shift = false; updateShiftLabels(); }
-        });
-        int i = ACCENTS_FROM.indexOf(ch);
-        if (i >= 0) k.setOnLongClickListener(v -> { // appui long : é à ç ù î ô
-            String s = String.valueOf(ACCENTS_TO.charAt(i));
-            commit(shift ? s.toUpperCase() : s);
-            if (shift && !capsLock) { shift = false; updateShiftLabels(); }
-            return true;
-        });
-        return k;
-    }
-
-    private TextView special(String label, float weight, View.OnClickListener click, View.OnLongClickListener longClick) {
-        TextView k = key(label, weight, Ui.SPECIAL);
-        k.setOnClickListener(v -> { tap(v); click.onClick(v); });
-        if (longClick != null) k.setOnLongClickListener(longClick);
-        return k;
-    }
-
-    private final Runnable repeatDelete = new Runnable() {
-        @Override public void run() { deleteOne(); ui.postDelayed(this, 50); }
-    };
-
-    private TextView backspace() {
-        TextView k = key("⌫", 1.5f, Ui.SPECIAL);
-        k.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    v.setPressed(true); tap(v); deleteOne(); ui.postDelayed(repeatDelete, 400); return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.setPressed(false); ui.removeCallbacks(repeatDelete); return true;
-            }
-            return false;
-        });
-        return k;
-    }
-
     private void tap(View v) { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
 
-    private void onShift() {
-        long now = System.currentTimeMillis();
-        if (capsLock) { capsLock = false; shift = false; }
-        else if (shift && now - lastShiftTap < 350) capsLock = true;
-        else shift = !shift;
-        lastShiftTap = now;
-        updateShiftLabels();
-    }
-
-    private void updateShiftLabels() {
-        for (TextView k : letterKeys) {
-            String s = String.valueOf((char) (Character) k.getTag());
-            k.setText(shift ? s.toUpperCase() : s);
+    // ---------------------------------------------------------------- actions
+    /** Retour au clavier d'où l'on vient (Gboard, Samsung…). */
+    private void backToKeyboard() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (switchToPreviousInputMethod()) return;
+            if (switchToNextInputMethod(false)) return;
         }
+        pickKeyboard();
     }
 
-    private void autoShift() {
-        if (capsLock || symbols || keys == null) return;
-        InputConnection ic = getCurrentInputConnection();
-        EditorInfo info = getCurrentInputEditorInfo();
-        boolean want = ic != null && info != null && info.inputType != 0 && ic.getCursorCapsMode(info.inputType) != 0;
-        if (want != shift) { shift = want; updateShiftLabels(); }
+    private void pickKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showInputMethodPicker();
     }
 
-    private void commit(String s) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.commitText(s, 1);
+    private void openEditor() {
+        Intent i = new Intent(this, AvatarActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
     }
 
     private void deleteOne() {
@@ -263,38 +179,17 @@ public final class BimojiIME extends InputMethodService {
         ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
     }
 
-    private void enter() {
-        InputConnection ic = getCurrentInputConnection();
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (ic == null) return;
-        int action = info == null ? EditorInfo.IME_ACTION_NONE : info.imeOptions & EditorInfo.IME_MASK_ACTION;
-        boolean noEnterAction = info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
-        if (!noEnterAction && action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) ic.performEditorAction(action);
-        else commit("\n");
-    }
-
-    private void switchKeyboard() {
-        if (Build.VERSION.SDK_INT >= 28 && switchToNextInputMethod(false)) return;
-        pickKeyboard();
-    }
-
-    private void pickKeyboard() {
-        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm != null) imm.showInputMethodPicker();
-    }
-
     // ---------------------------------------------------------------- cycle de vie de la saisie
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        symbols = false; capsLock = false; shift = false;
-        if (keys != null) { buildKeys(); showDrawer(false); updateFriendChip(); }
-        autoShift();
+        if (strip == null) return;
+        updateFriendChip();
         refresh();
+        fillGrid();
     }
 
     @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candStart, int candEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candStart, candEnd);
-        autoShift();
         ui.removeCallbacks(refreshTask);
         ui.postDelayed(refreshTask, 60);
     }
@@ -309,36 +204,64 @@ public final class BimojiIME extends InputMethodService {
                 || v == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
     }
 
-    /** Lit le texte avant le curseur, l'analyse en tâche de fond, affiche les suggestions. */
+    /** Lit le texte déjà tapé avant le curseur, l'analyse en tâche de fond, affiche les suggestions. */
     private void refresh() {
         if (strip == null) return;
         InputConnection ic = getCurrentInputConnection();
         EditorInfo info = getCurrentInputEditorInfo();
-        if (ic == null || isPassword(info)) { showSuggestions(new ArrayList<>(), new ArrayList<>()); return; }
-        CharSequence before = ic.getTextBeforeCursor(300, 0);
+        CharSequence before = ic == null || isPassword(info) ? null : ic.getTextBeforeCursor(300, 0);
         final String text = before == null ? "" : before.toString();
-        final int gen = ++generation;
-        final int px = Ui.dp(this, 58);
+        final int gen = ++stripGen;
+        final int px = Ui.dp(this, 68);
         worker.execute(() -> {
-            List<Recipe> list = store.ranker.rank(store.nlp.analyze(text).intents, store.context(), true, store.activeFriend() != null, 10);
+            List<Recipe> list = text.trim().isEmpty() ? new ArrayList<>()
+                    : store.ranker.rank(store.nlp.analyze(text).intents, store.context(), true, store.activeFriend() != null, 10);
             List<Bitmap> bmps = new ArrayList<>();
             for (Recipe r : list) bmps.add(renderer.thumb(r, px));
-            ui.post(() -> { if (gen == generation) showSuggestions(list, bmps); });
+            ui.post(() -> { if (gen == stripGen) showSuggestions(text, list, bmps, px); });
         });
     }
 
-    private void showSuggestions(List<Recipe> list, List<Bitmap> bmps) {
+    private void showSuggestions(String text, List<Recipe> list, List<Bitmap> bmps, int px) {
         strip.removeAllViews();
+        String t = text.trim();
+        if (t.length() > 40) t = "…" + t.substring(t.length() - 40);
         if (list.isEmpty()) {
+            stripTitle.setText(t.isEmpty() ? "Pour ton message" : "Pour « " + t + " »");
             TextView hint = new TextView(this);
-            hint.setText("Tape « mdr », « j'ai faim », « bonne nuit »…");
+            hint.setText(t.isEmpty()
+                    ? "Écris ton message avec ton clavier (ex. « mdr », « j'ai faim »), puis reviens ici."
+                    : "Rien de précis pour ce message : choisis dans la grille.");
             hint.setTextColor(Ui.MUTED);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            hint.setPadding(Ui.dp(this, 8), 0, 0, 0);
+            hint.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
             strip.addView(hint);
             return;
         }
-        for (int i = 0; i < list.size(); i++) strip.addView(stickerView(list.get(i), bmps.get(i), Ui.dp(this, 58)));
+        stripTitle.setText("Pour « " + t + " »");
+        for (int i = 0; i < list.size(); i++) strip.addView(stickerView(list.get(i), bmps.get(i), px));
+    }
+
+    private void fillGrid() {
+        grid.removeAllViews();
+        gridScroll.scrollTo(0, 0);
+        final int gen = ++gridGen;
+        final int cell = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 8)) / 4 - Ui.dp(this, 8);
+        worker.execute(() -> {
+            List<Recipe> all = store.ranker.rank(new LinkedHashMap<>(), store.context(), false, store.activeFriend() != null, 0);
+            List<Bitmap> bmps = new ArrayList<>();
+            for (Recipe r : all) bmps.add(renderer.thumb(r, cell));
+            ui.post(() -> {
+                if (gen != gridGen) return;
+                LinearLayout row = null; int used = 4;
+                for (int i = 0; i < all.size(); i++) {
+                    int span = all.get(i).isDuo() ? 2 : 1;
+                    if (used + span > 4) { row = new LinearLayout(this); grid.addView(row); used = 0; }
+                    row.addView(stickerView(all.get(i), bmps.get(i), cell));
+                    used += span;
+                }
+            });
+        });
     }
 
     private ImageView stickerView(Recipe r, Bitmap b, int h) {
@@ -349,9 +272,9 @@ public final class BimojiIME extends InputMethodService {
         iv.setBackground(Ui.pressable(this, 0x00000000, Ui.KEY_DOWN));
         int pad = Ui.dp(this, 2);
         iv.setPadding(pad, pad, pad, pad);
-        int w = r.isDuo() ? h * 2 : h;
+        int w = r.isDuo() ? h * 2 + Ui.dp(this, 8) : h;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w + 2 * pad, h + 2 * pad);
-        lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
+        lp.setMargins(Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2), Ui.dp(this, 2));
         iv.setLayoutParams(lp);
         iv.setOnClickListener(v -> { tap(v); send(r); });
         return iv;
@@ -365,7 +288,6 @@ public final class BimojiIME extends InputMethodService {
                 ui.post(() -> {
                     String msg = Sender.send(this, StickerProvider.uriFor(f), info, getCurrentInputConnection());
                     if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                    if (drawer.getVisibility() == View.VISIBLE) showDrawer(false);
                 });
             } catch (Exception e) {
                 ui.post(() -> Toast.makeText(this, "Envoi impossible : " + e.getMessage(), Toast.LENGTH_LONG).show());
@@ -373,34 +295,7 @@ public final class BimojiIME extends InputMethodService {
         });
     }
 
-    // ---------------------------------------------------------------- tiroir + ami
-    private void toggleDrawer() { showDrawer(drawer.getVisibility() != View.VISIBLE); }
-
-    private void showDrawer(boolean on) {
-        drawer.setVisibility(on ? View.VISIBLE : View.GONE);
-        keys.setVisibility(on ? View.GONE : View.VISIBLE);
-        drawerBtn.setText(on ? "⌨" : "🙂");
-        if (!on) return;
-        drawerGrid.removeAllViews();
-        final int gen = ++generation;
-        final int cell = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 8)) / 4 - Ui.dp(this, 4);
-        worker.execute(() -> {
-            List<Recipe> all = store.ranker.rank(new java.util.LinkedHashMap<>(), store.context(), false, store.activeFriend() != null, 0);
-            List<Bitmap> bmps = new ArrayList<>();
-            for (Recipe r : all) bmps.add(renderer.thumb(r, cell));
-            ui.post(() -> {
-                if (gen != generation) return;
-                LinearLayout row = null; int used = 4;
-                for (int i = 0; i < all.size(); i++) {
-                    int span = all.get(i).isDuo() ? 2 : 1;
-                    if (used + span > 4) { row = new LinearLayout(this); drawerGrid.addView(row); used = 0; }
-                    row.addView(stickerView(all.get(i), bmps.get(i), cell));
-                    used += span;
-                }
-            });
-        });
-    }
-
+    // ---------------------------------------------------------------- ami
     private void cycleFriend() {
         List<Store.Friend> fs = store.friends();
         Store.Friend cur = store.activeFriend();
@@ -409,13 +304,13 @@ public final class BimojiIME extends InputMethodService {
         int next = idx + 1; // ... dernier ami -> aucun -> premier
         store.setActiveFriend(next < fs.size() ? fs.get(next).id : null);
         updateFriendChip();
-        if (drawer.getVisibility() == View.VISIBLE) showDrawer(true);
         refresh();
+        fillGrid();
     }
 
     private void updateFriendChip() {
         Store.Friend f = store.activeFriend();
-        friendChip.setText(f == null ? "👤" : "👥 " + f.name);
+        friendChip.setText(f == null ? "👤 Solo" : "👥 " + f.name);
         friendChip.setContentDescription(f == null ? "Aucun ami : stickers solo" : "Scènes à deux avec " + f.name);
     }
 }

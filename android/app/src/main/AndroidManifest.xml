@@ -17,6 +17,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AvatarActivity"
+            android:exported="false"
+            android:label="Mon avatar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
         <service
             android:name=".BimojiIME"
             android:exported="true"

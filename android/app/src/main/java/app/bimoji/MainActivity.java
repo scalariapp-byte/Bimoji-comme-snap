@@ -57,7 +57,8 @@ public final class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private LinearLayout col, friendsBox, gallery;
-    private TextView status;
+    private TextView status, packLabel;
+    private ImageView logo;
     private Store.Friend pendingFriend;
 
     @Override protected void onCreate(Bundle b) {
@@ -86,33 +87,47 @@ public final class MainActivity extends Activity {
         build();
     }
 
-    @Override protected void onResume() { super.onResume(); updateStatus(); renderGallery(); }
+    @Override protected void onResume() {
+        super.onResume();
+        updateStatus();
+        refreshPacks();
+    }
+
+    private void refreshPacks() {
+        // Retour de l'éditeur d'avatar : le pack a pu changer.
+        logo.setImageBitmap(renderer.thumb(Recipe.parse("3||"), Ui.dp(this, 72)));
+        packLabel.setText(packLabel());
+        renderFriends();
+        renderGallery();
+    }
     @Override protected void onDestroy() { worker.shutdownNow(); super.onDestroy(); }
 
     // ---------------------------------------------------------------- construction
     private void build() {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo = new ImageView(this);
+        logo = new ImageView(this);
         logo.setImageBitmap(renderer.thumb(Recipe.parse("3||"), Ui.dp(this, 72)));
         head.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 72)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(Ui.dp(this, 14), 0, 0, 0);
         titles.addView(text("Bimoji", 30, Ui.TEXT, true));
-        titles.addView(text("Tes stickers dans toutes tes apps de chat", 14, Ui.MUTED, false));
+        titles.addView(text("Tes stickers dans toutes tes apps de chat, à côté de ton clavier habituel", 14, Ui.MUTED, false));
         head.addView(titles);
         col.addView(head);
 
-        section("1 · Activer le clavier");
+        section("1 · Activer le panneau Bimoji");
         status = text("", 15, Ui.TEXT, false);
         col.addView(status);
         col.addView(button("Activer Bimoji dans les réglages", v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
-        col.addView(button("Choisir le clavier Bimoji", v -> {
+        col.addView(button("Ouvrir le sélecteur de clavier", v -> {
             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             imm.showInputMethodPicker();
         }));
-        col.addView(text("Android affiche un avertissement pour tout clavier tiers (« peut collecter le texte saisi »). Bimoji n'a pas la permission Internet : il ne peut rien envoyer.", 13, Ui.MUTED, false));
+        col.addView(text("Garde ton clavier habituel comme clavier principal. Bimoji n'a pas de lettres : c'est un panneau de stickers que tu ouvres en changeant de clavier, comme le panneau emoji.", 13, Ui.MUTED, false));
+        col.addView(text("• Gboard : touche 🌐 à gauche de l'espace, ou appui long sur la barre d'espace.\n• Clavier Samsung : touche ⌨ / 🌐 de la barre d'outils, ou glisser sur la barre d'espace (Réglages du clavier Samsung → Changement de langue et clavier).\n• Partout : l'icône clavier ⌨ en bas de l'écran pendant la saisie.\nDans Bimoji, le bouton « ABC » te ramène à ton clavier.", 13, Ui.TEXT, false));
+        col.addView(text("Android affiche un avertissement pour tout clavier tiers (« peut collecter le texte saisi »). Bimoji n'a pas la permission Internet : il ne peut rien envoyer.", 12, Ui.MUTED, false));
 
         section("2 · Essayer ici");
         EditText test = new EditText(this);
@@ -123,21 +138,26 @@ public final class MainActivity extends Activity {
         test.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
         test.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         col.addView(test);
-        col.addView(text("Puis ouvre WhatsApp, Messages, Instagram, Telegram… et tape normalement : les Bimoji apparaissent au-dessus du clavier.", 13, Ui.MUTED, false));
+        col.addView(text("Écris ton message avec ton clavier, puis bascule sur Bimoji : le panneau lit le texte déjà tapé et propose les stickers qui vont avec. Pareil dans WhatsApp, Messages, Instagram, Telegram…", 13, Ui.MUTED, false));
 
         section("3 · Ami pour les scènes à deux");
-        col.addView(text("Le clavier ne sait pas à qui tu écris : choisis l'ami avec le bouton 👥 du clavier. Le jour de son anniversaire, la scène d'anniversaire passe en tête.", 13, Ui.MUTED, false));
+        col.addView(text("Bimoji ne sait pas à qui tu écris : choisis l'ami avec le bouton 👥 du panneau. Le jour de son anniversaire, la scène d'anniversaire passe en tête.", 13, Ui.MUTED, false));
         friendsBox = new LinearLayout(this);
         friendsBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(friendsBox);
-        col.addView(button("+ Ajouter un ami (sa planche 4×4)", v -> addFriendDialog()));
+        col.addView(button("+ Ajouter un ami", v -> addFriendDialog()));
         renderFriends();
 
-        section("4 · Moi");
+        section("4 · Mon avatar");
+        packLabel = text(packLabel(), 14, Ui.TEXT, false);
+        col.addView(packLabel);
+        col.addView(button("✏️ Créer / modifier mon avatar", v -> startActivity(AvatarActivity.forMe(this))));
+        col.addView(text(AVATAR_BLURB, 12, Ui.MUTED, false));
+        col.addView(button("Utiliser ma planche dessinée", v -> { store.setMyPack("default"); store.bumpPackVersion(); refreshPacks(); }));
         Button bday = button(birthdayLabel(), null);
         bday.setOnClickListener(v -> pickDate(store.myBirthday(), iso -> { store.setMyBirthday(iso); bday.setText(birthdayLabel()); }));
         col.addView(bday);
-        col.addView(button("Remplacer ma planche 4×4", v -> pickImage(PICK_MINE)));
+        col.addView(button("Importer une planche 4×4", v -> pickImage(PICK_MINE)));
         col.addView(text("Même ordre de poses que la planche d'origine : pouce, couronne, fou rire, lunettes / choqué, énervé, blasé, bisou / réfléchit, haussement, stress, capuche / gamer, dodo, toi, coup de foudre.", 12, Ui.MUTED, false));
 
         section("5 · Aujourd'hui");
@@ -164,6 +184,13 @@ public final class MainActivity extends Activity {
         gallery = new LinearLayout(this);
         gallery.setOrientation(LinearLayout.VERTICAL);
         col.addView(gallery);
+    }
+
+    private static final String AVATAR_BLURB = "40 réglages : teint, visage, yeux, sourcils, nez, bouche, 26 couleurs de cheveux, coupes, textures, barbe, lunettes, couvre-chefs, bijoux, tenues, fonds… 378 options et des milliards de milliards de combinaisons. Les 16 poses de stickers sont redessinées avec ton avatar.";
+
+    private String packLabel() {
+        String p = store.myPack();
+        return "Stickers actuels : " + ("default".equals(p) ? "la planche dessinée" : p.startsWith("avatar-") ? "ton avatar créé" : "ta planche importée");
     }
 
     private TextView text(String s, float sp, int color, boolean bold) {
@@ -217,6 +244,8 @@ public final class MainActivity extends Activity {
             row.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
             ImageView av = new ImageView(this);
             av.setImageBitmap(renderer.tile(f.pack, 1));
+            av.setContentDescription("Modifier l'avatar de " + f.name);
+            av.setOnClickListener(v -> startActivity(AvatarActivity.forFriend(this, f.id)));
             row.addView(av, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
             boolean on = active != null && active.id.equals(f.id);
             String bd = f.birthday == null || f.birthday.isEmpty() ? "" : "  🎂 " + f.birthday.substring(8) + "/" + f.birthday.substring(5, 7);
@@ -251,10 +280,14 @@ public final class MainActivity extends Activity {
         box.addView(bday);
         new AlertDialog.Builder(this)
                 .setTitle("Nouvel ami")
-                .setMessage("Ensuite, choisis sa planche 4×4 (mêmes 16 poses, même ordre).")
+                .setMessage("Crée son avatar (tu pourras le modifier en touchant sa photo), ou importe sa planche 4×4 (mêmes 16 poses, même ordre).")
                 .setView(box)
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Choisir sa planche", (d, w) -> {
+                .setNeutralButton("Annuler", null)
+                .setPositiveButton("Créer son avatar", (d, w) -> {
+                    String n = name.getText().toString().trim();
+                    startActivity(AvatarActivity.forNewFriend(this, n.isEmpty() ? "Ami" : n, parseDayMonth(bday.getText().toString())));
+                })
+                .setNegativeButton("Importer sa planche", (d, w) -> {
                     Store.Friend f = new Store.Friend();
                     f.id = "f" + System.currentTimeMillis();
                     f.name = name.getText().toString().trim().isEmpty() ? "Ami" : name.getText().toString().trim();
@@ -290,7 +323,7 @@ public final class MainActivity extends Activity {
             try {
                 String id = slice(uri);
                 ui.post(() -> {
-                    if (code == PICK_MINE) store.setMyPack(id);
+                    if (code == PICK_MINE) { store.setMyPack(id); packLabel.setText(packLabel()); }
                     else if (pendingFriend != null) {
                         pendingFriend.pack = id;
                         List<Store.Friend> l = store.friends();
@@ -299,7 +332,8 @@ public final class MainActivity extends Activity {
                         store.setActiveFriend(pendingFriend.id);
                         pendingFriend = null;
                     }
-                    renderer.clearThumbs();
+                    store.bumpPackVersion();
+                    logo.setImageBitmap(renderer.thumb(Recipe.parse("3||"), Ui.dp(this, 72)));
                     renderFriends(); renderGallery();
                     Toast.makeText(this, "Planche importée : 16 poses", Toast.LENGTH_SHORT).show();
                 });

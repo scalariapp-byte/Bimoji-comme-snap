@@ -34,6 +34,14 @@ public final class Renderer {
 
     public Renderer(Context c) { this.c = c.getApplicationContext(); this.store = Store.get(c); }
 
+    private int seenVersion = -1;
+
+    /** Un avatar réenregistré garde le même dossier : on vide les caches quand la version change. */
+    private void checkVersion() {
+        int v = store.packVersion();
+        if (v != seenVersion) { images.evictAll(); thumbs.evictAll(); seenVersion = v; }
+    }
+
     private Bitmap load(String key) {
         Bitmap b = images.get(key);
         if (b != null) return b;
@@ -58,13 +66,18 @@ public final class Renderer {
         Bitmap t = tile(pack, tileId);
         if (t != null) cv.drawBitmap(t, null, dst, img);
         if (deco != null) {
-            Bitmap o = load("overlays/" + deco + "_" + tileId + ".webp");
+            // Pack d'avatar : calques rendus sur la position de SA tête ; sinon calques de la planche.
+            File own = pack == null ? null : new File(c.getFilesDir(), "packs/" + pack + "/overlays");
+            Bitmap o = own != null && own.isDirectory()
+                    ? load("file:" + new File(own, deco + "_" + tileId + ".webp").getPath())
+                    : load("overlays/" + deco + "_" + tileId + ".webp");
             if (o != null) cv.drawBitmap(o, null, dst, img);
         }
     }
 
     /** @param friendPack pack de l'ami actif (null : pas de scène à deux possible) */
     public Bitmap render(Recipe r, int size, String myPack, String friendPack) {
+        checkVersion();
         boolean duo = r.isDuo();
         int w = duo ? size * 2 : size;
         Bitmap out = Bitmap.createBitmap(w, size, Bitmap.Config.ARGB_8888);
@@ -114,6 +127,7 @@ public final class Renderer {
     }
 
     public Bitmap thumb(Recipe r, int size) {
+        checkVersion();
         Store.Friend f = store.activeFriend();
         String key = r.key() + "@" + size + "@" + store.myPack() + "@" + (f == null ? "" : f.pack);
         Bitmap b = thumbs.get(key);
@@ -129,7 +143,7 @@ public final class Renderer {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("cache indisponible");
         File[] old = dir.listFiles();
         if (old != null && old.length > 40) for (File o : old) if (System.currentTimeMillis() - o.lastModified() > 3600_000) o.delete();
-        String name = "bimoji_" + Integer.toHexString((r.key() + store.myPack() + (f == null ? "" : f.pack)).hashCode()) + ".png";
+        String name = "bimoji_" + Integer.toHexString((r.key() + store.myPack() + (f == null ? "" : f.pack) + store.packVersion()).hashCode()) + ".png";
         File out = new File(dir, name);
         try (FileOutputStream fo = new FileOutputStream(out)) { b.compress(Bitmap.CompressFormat.PNG, 100, fo); }
         return out;

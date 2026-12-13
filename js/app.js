@@ -35,7 +35,18 @@ const save = () => {
 };
 
 let current = null; // id du contact ouvert
-const packOf = (ref) => (ref === 'default' ? DEFAULT_PACK : ref ? S.packs[ref] : null);
+// Avatar créé dans avatar.html : vignettes + calques de décor calés sur sa tête.
+function avatarPack() {
+  try {
+    const p = JSON.parse(localStorage.getItem('bimoji.avatarPack'));
+    if (!p?.tiles?.length) return null;
+    return Object.assign([...p.tiles], { overlays: p.overlays });
+  } catch { return null; }
+}
+const AVATAR = avatarPack();
+const packOf = (ref) => (ref === 'default' ? DEFAULT_PACK : ref === 'avatar' ? AVATAR : ref ? S.packs[ref] : null);
+// Premier avatar créé : il devient ton pack (tu peux revenir à la planche dans le panneau).
+if (AVATAR && !S.me.packChosen) { S.me.pack = 'avatar'; S.me.packChosen = true; save(); }
 const myPack = () => packOf(S.me.pack) || DEFAULT_PACK;
 const friend = () => S.contacts.find((c) => c.id === current);
 
@@ -197,6 +208,8 @@ function syncSim() {
   $('#sim-weather').value = S.sim.weather;
   $('#sim-airport').checked = S.sim.airport;
   $('#me-birthday').value = S.me.birthday;
+  $('#me-pack').innerHTML = `<option value="default">Ma planche dessinée</option>${AVATAR ? '<option value="avatar">Mon avatar créé</option>' : ''}${Object.keys(S.packs).map((k) => `<option value="${k}">Planche importée</option>`).join('')}`;
+  $('#me-pack').value = S.me.pack;
   $('#weather-state').textContent = S.weather ? `réelle : code ${S.weather.code}, ${S.weather.temp} °C (${new Date(S.weather.at).toLocaleTimeString()})` : 'non activée';
 }
 
@@ -232,6 +245,7 @@ $('#btn-drawer').addEventListener('click', () => {
 $('#sim-date').addEventListener('input', (e) => { S.sim.date = e.target.value; save(); update(); renderList(); });
 $('#sim-weather').addEventListener('change', (e) => { S.sim.weather = e.target.value; save(); update(); });
 $('#sim-airport').addEventListener('change', (e) => { S.sim.airport = e.target.checked; save(); update(); });
+$('#me-pack').addEventListener('change', (e) => { S.me.pack = e.target.value; S.me.packChosen = true; save(); renderList(); if (current) openChat(current); else update(); });
 $('#me-birthday').addEventListener('input', (e) => { S.me.birthday = e.target.value; save(); update(); });
 $('#btn-weather').addEventListener('click', enableWeather);
 $('#btn-reset').addEventListener('click', () => { if (confirm('Effacer chats, packs importés et réglages ?')) { localStorage.removeItem(KEY); location.reload(); } });
