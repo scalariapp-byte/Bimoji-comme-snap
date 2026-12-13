@@ -151,7 +151,9 @@ public final class MainActivity extends Activity {
         section("4 · Mon avatar");
         packLabel = text(packLabel(), 14, Ui.TEXT, false);
         col.addView(packLabel);
-        col.addView(button("✏️ Créer / modifier mon avatar", v -> startActivity(AvatarActivity.forMe(this))));
+        col.addView(button("🎨 Personnaliser mes Bimoji (style peint)", v -> startActivity(AvatarActivity.forMe(this))));
+        col.addView(text(PAINT_BLURB, 12, Ui.MUTED, false));
+        col.addView(button("✏️ Avatar style dessin (378 options)", v -> startActivity(AvatarActivity.forMeDrawn(this))));
         col.addView(text(AVATAR_BLURB, 12, Ui.MUTED, false));
         col.addView(button("Utiliser ma planche dessinée", v -> { store.setMyPack("default"); store.bumpPackVersion(); refreshPacks(); }));
         Button bday = button(birthdayLabel(), null);
@@ -186,11 +188,12 @@ public final class MainActivity extends Activity {
         col.addView(gallery);
     }
 
+    private static final String PAINT_BLURB = "Garde le dessin peint de ta planche (visage, coiffure, 16 poses) et change teint, cheveux, sweat, néons et fond : 1,7 million de combinaisons, plus des couleurs libres.";
     private static final String AVATAR_BLURB = "40 réglages : teint, visage, yeux, sourcils, nez, bouche, 26 couleurs de cheveux, coupes, textures, barbe, lunettes, couvre-chefs, bijoux, tenues, fonds… 378 options et des milliards de milliards de combinaisons. Les 16 poses de stickers sont redessinées avec ton avatar.";
 
     private String packLabel() {
         String p = store.myPack();
-        return "Stickers actuels : " + ("default".equals(p) ? "la planche dessinée" : p.startsWith("avatar-") ? "ton avatar créé" : "ta planche importée");
+        return "Stickers actuels : " + ("default".equals(p) ? "la planche dessinée" : p.startsWith("avatar-") ? "ton avatar personnalisé" : "ta planche importée");
     }
 
     private TextView text(String s, float sp, int color, boolean bold) {

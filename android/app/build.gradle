@@ -41,7 +41,8 @@ android {
 def webAssets = layout.buildDirectory.dir('generated/webassets')
 tasks.register('copyAvatarEditor', Sync) {
     from(rootProject.file('..')) {
-        include 'avatar.html', 'css/avatar.css', 'js/avatar.js', 'js/avatar-pack.js', 'js/pack.js', 'js/editor.js'
+        include 'avatar.html', 'peint.html', 'css/avatar.css', 'js/avatar.js', 'js/avatar-pack.js', 'js/pack.js', 'js/editor.js',
+                'js/restyle.js', 'js/paint-editor.js', 'assets/pack/base/*.webp', 'assets/pack/masks/*.png'
     }
     into webAssets.map { it.dir('web') }
 }

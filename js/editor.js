@@ -9,7 +9,8 @@ function load() {
   try {
     const raw = bridge?.getAvatar?.() || localStorage.getItem(KEY);
     if (raw === 'random') return randomAvatar(Math.floor(Math.random() * 2e9)); // avatar d'un nouvel ami
-    if (raw) return normalizeAvatar(JSON.parse(raw));
+    const a = raw && JSON.parse(raw);
+    if (a && a.style !== 'paint') return normalizeAvatar(a); // un avatar « peint » ne se lit pas ici
   } catch { /* avatar illisible : on repart du défaut */ }
   return { ...DEFAULT };
 }

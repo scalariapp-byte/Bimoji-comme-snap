@@ -10,7 +10,7 @@ Aucune app tierce ne peut ajouter de bouton *dans* Gboard ou le clavier Samsung.
 
 1. Installe `Bimoji.apk` (autorise l'installation depuis ton navigateur ou ton gestionnaire de fichiers).
 2. Ouvre Bimoji → **Activer Bimoji dans les réglages**. Garde ton clavier habituel par défaut.
-3. **Créer / modifier mon avatar** : 40 réglages, 378 options, ~3,5 × 10³⁴ combinaisons, plus des couleurs libres. Les 16 poses sont redessinées avec ton avatar ; la planche dessinée reste disponible.
+3. **Personnaliser mes Bimoji (style peint)** : garde le dessin peint de la planche et recolore teint, cheveux et sourcils, sweat, néons et fond : 1 730 560 combinaisons, plus des couleurs libres. Pour changer la forme (visage, coupe, lunettes…), **Avatar style dessin** : 378 options, ~3,5 × 10³⁴ combinaisons, rendu vectoriel plus simple.
 4. Dans n'importe quelle app : écris `mdr`, `jai faim`, `bonne nuit`… avec ton clavier, bascule sur Bimoji (Gboard : 🌐 ou appui long sur espace), touche un sticker, puis **ABC**.
 
 Envoi : si le champ accepte les images du clavier (API « commit content », celle de Gboard), le sticker est inséré directement. Sinon, Bimoji ouvre le partage Android vers l'app en cours (selon l'app, il faudra rechoisir la conversation).
@@ -55,6 +55,8 @@ Ouvre « Alex », tape `mdr`, `jai faaaim`, `bon anniv`, `il pleut`, `j'ai pas f
 | `js/pack.js` | 16 poses (ta planche 4x4) + décors contextuels (bonnet, pluie, confettis…) + légendes + scènes à deux |
 | `js/ranker.js` | `score = texte + 0,35 × contexte` (+ bonus décor qui illustre le texte, + bonus Friendmoji) |
 | `js/render.js` | Recompose un sticker depuis sa recette `{pose, décor, légende}` ou `{duo}` |
+| `js/restyle.js`, `peint.html`, `js/paint-editor.js` | Style peint : recoloration zone par zone des 16 vignettes peintes (ombres et reflets gardés) |
+| `tools/build-masks.py` | Calcule une fois les masques cheveux / peau / sweat / fond de la planche (`assets/pack/masks`) |
 | `js/avatar.js` | Avatar vectoriel paramétrique : 40 catégories, 378 options, 16 poses + portrait, ancrage des chapeaux |
 | `js/avatar-pack.js` | Rend les 16 poses et les calques de décor de l'avatar en images (pack utilisable comme une planche) |
 | `avatar.html`, `js/editor.js` | Éditeur d'avatar (web et Android) |

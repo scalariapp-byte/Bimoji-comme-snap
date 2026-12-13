@@ -39,3 +39,5 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .stage { position: static; }
   #big { max-width: 240px; margin: 0 auto; }
 }
+.paint-big canvas, .paint-poses canvas { width: 100%; height: auto; display: block; border-radius: 22px; }
+.paint-poses canvas { border-radius: 7px; }

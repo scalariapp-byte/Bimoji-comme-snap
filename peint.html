@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bimoji · mon avatar peint</title>
+<meta name="claude:search" content="Personnalisation des stickers dans le style peint de la planche d'origine : teint, couleur des cheveux et sourcils, couleur du sweat, couleur des néons, fond. Les 16 poses peintes sont recolorées zone par zone, ombres et reflets conservés.">
+<link rel="stylesheet" href="css/avatar.css">
+</head>
+<body>
+<main class="ed">
+  <section class="stage">
+    <div id="big" class="paint-big" aria-live="polite"></div>
+    <p id="count" class="count"></p>
+    <div id="poses" class="poses paint-poses" aria-label="Les 16 poses"></div>
+    <div class="actions">
+      <button id="rand" type="button">🎲 Au hasard</button>
+      <button id="undo" type="button" disabled>↶ Annuler</button>
+      <button id="save" type="button" class="primary">Enregistrer</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <p class="count">Ce style garde le dessin de la planche (visage, coiffure, poses) et change les couleurs.
+      Pour changer la forme du visage, la coupe, les lunettes… : <a id="to-vector" href="avatar.html" style="color:#c4b5fd">style dessin, 378 options</a>.</p>
+  </section>
+  <section class="panel" id="opts"></section>
+</main>
+<script type="module" src="js/paint-editor.js"></script>
+</body>
+</html>

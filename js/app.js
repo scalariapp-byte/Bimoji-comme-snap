@@ -208,7 +208,7 @@ function syncSim() {
   $('#sim-weather').value = S.sim.weather;
   $('#sim-airport').checked = S.sim.airport;
   $('#me-birthday').value = S.me.birthday;
-  $('#me-pack').innerHTML = `<option value="default">Ma planche dessinée</option>${AVATAR ? '<option value="avatar">Mon avatar créé</option>' : ''}${Object.keys(S.packs).map((k) => `<option value="${k}">Planche importée</option>`).join('')}`;
+  $('#me-pack').innerHTML = `<option value="default">Ma planche dessinée</option>${AVATAR ? '<option value="avatar">Mon avatar personnalisé</option>' : ''}${Object.keys(S.packs).map((k) => `<option value="${k}">Planche importée</option>`).join('')}`;
   $('#me-pack').value = S.me.pack;
   $('#weather-state').textContent = S.weather ? `réelle : code ${S.weather.code}, ${S.weather.temp} °C (${new Date(S.weather.at).toLocaleTimeString()})` : 'non activée';
 }

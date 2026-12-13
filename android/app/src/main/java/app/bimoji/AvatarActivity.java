@@ -41,6 +41,8 @@ public final class AvatarActivity extends Activity {
     public static final String EXTRA_TARGET = "target";
     /** Création d'un nouvel ami : prénom et anniversaire (ISO, peut être vide). */
     public static final String EXTRA_NEW_NAME = "newName", EXTRA_NEW_BIRTHDAY = "newBirthday";
+    /** Page de départ : peint.html (style de la planche, recoloré) ou avatar.html (style dessin). */
+    public static final String EXTRA_PAGE = "page";
 
     private static final String HOST = "bimoji.local";
     private Store store;
@@ -77,7 +79,8 @@ public final class AvatarActivity extends Activity {
             });
         }
         setContentView(web);
-        web.loadUrl("https://" + HOST + "/avatar.html");
+        String page = "avatar.html".equals(getIntent().getStringExtra(EXTRA_PAGE)) ? "avatar.html" : "peint.html";
+        web.loadUrl("https://" + HOST + "/" + page);
     }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
@@ -89,7 +92,8 @@ public final class AvatarActivity extends Activity {
         String p = path.startsWith("/") ? path.substring(1) : path;
         if (p.isEmpty() || p.contains("..")) return notFound();
         String mime = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript"
-                : p.endsWith(".css") ? "text/css" : p.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
+                : p.endsWith(".css") ? "text/css" : p.endsWith(".svg") ? "image/svg+xml"
+                : p.endsWith(".webp") ? "image/webp" : p.endsWith(".png") ? "image/png" : "application/octet-stream";
         try {
             InputStream in = getAssets().open("web/" + p);
             return new WebResourceResponse(mime, "utf-8", in);
@@ -137,10 +141,13 @@ public final class AvatarActivity extends Activity {
         File root = new File(getFilesDir(), "packs");
         File tmp = new File(root, id + ".tmp"), dst = new File(root, id);
         deleteTree(tmp);
+        if (!tmp.mkdirs()) throw new IllegalStateException("stockage indisponible");
+        // Pas de calques propres (style peint : même cadrage que la planche) -> pas de dossier overlays,
+        // le Renderer reprend alors les calques de la planche.
         File ov = new File(tmp, "overlays");
-        if (!ov.mkdirs()) throw new IllegalStateException("stockage indisponible");
-        for (int i = 0; i < 16; i++) writeDataUrl(tiles.getString(i), new File(tmp, String.format(Locale.ROOT, "%02d.webp", i + 1)));
         JSONObject overlays = o.optJSONObject("overlays");
+        if (overlays != null && overlays.length() > 0 && !ov.mkdirs()) throw new IllegalStateException("stockage indisponible");
+        for (int i = 0; i < 16; i++) writeDataUrl(tiles.getString(i), new File(tmp, String.format(Locale.ROOT, "%02d.webp", i + 1)));
         if (overlays != null) for (Iterator<String> it = overlays.keys(); it.hasNext(); ) {
             String k = it.next();
             if (!k.matches("[a-z0-9]+_[0-9]{1,2}")) continue;
@@ -194,12 +201,16 @@ public final class AvatarActivity extends Activity {
     // ---------------------------------------------------------------- lanceurs
     public static Intent forMe(Context c) { return new Intent(c, AvatarActivity.class).putExtra(EXTRA_TARGET, "me"); }
 
-    public static Intent forFriend(Context c, String friendId) { return new Intent(c, AvatarActivity.class).putExtra(EXTRA_TARGET, friendId); }
+    public static Intent forMeDrawn(Context c) { return forMe(c).putExtra(EXTRA_PAGE, "avatar.html"); }
+
+    /** Un ami a son propre visage : on part du style dessin (lien vers le style peint dans la page). */
+    public static Intent forFriend(Context c, String friendId) { return new Intent(c, AvatarActivity.class).putExtra(EXTRA_TARGET, friendId).putExtra(EXTRA_PAGE, "avatar.html"); }
 
     public static Intent forNewFriend(Context c, String name, String birthday) {
         return new Intent(c, AvatarActivity.class)
                 .putExtra(EXTRA_TARGET, "f" + System.currentTimeMillis())
                 .putExtra(EXTRA_NEW_NAME, name)
-                .putExtra(EXTRA_NEW_BIRTHDAY, birthday);
+                .putExtra(EXTRA_NEW_BIRTHDAY, birthday)
+                .putExtra(EXTRA_PAGE, "avatar.html");
     }
 }
