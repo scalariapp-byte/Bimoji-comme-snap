@@ -1,5 +1,35 @@
 # Bimoji : stickers contextuels façon Bitmoji, 100 % local
 
+Tes stickers proposés pendant que tu tapes, **dans n'importe quelle app de chat** (WhatsApp, Messages, Instagram, Telegram…).
+
+## App Android (APK)
+
+`dist/Bimoji.apk` : un **clavier Android** (AZERTY + bandeau de stickers) et un écran de réglages. C'est le seul moyen, sur Android, de voir ce que tu tapes dans toutes les apps : Bitmoji fait pareil.
+
+1. Installe `Bimoji.apk` (autorise l'installation depuis ton navigateur ou ton gestionnaire de fichiers).
+2. Ouvre Bimoji → **Activer Bimoji dans les réglages** → **Choisir le clavier Bimoji**.
+3. Dans n'importe quelle app, tape `mdr`, `jai faim`, `bonne nuit`… et touche un sticker.
+
+Envoi : si le champ accepte les images du clavier (API « commit content », celle de Gboard), le sticker est inséré directement. Sinon, Bimoji ouvre le partage Android vers l'app en cours (selon l'app, il faudra rechoisir la conversation).
+
+- **Aucune permission** : pas d'Internet, pas de localisation. Le texte est analysé et oublié sur place ; les champs mot de passe sont ignorés.
+- Météo et aéroport se règlent à la main pour la journée (sans réseau, impossible de les deviner).
+- Friendmojis : le clavier ne sait pas à qui tu écris. Tu choisis l'ami avec le bouton 👥 du clavier ; ses poses viennent de sa planche 4×4 importée dans l'app.
+
+### Compiler
+
+```bash
+node tools/export-data.mjs android/app/src/main/assets android/app/src/test/resources   # lexique + pack -> JSON + jeu de référence
+python3 -m http.server 8765 & node tools/render-overlays.cjs android/app/src/main/assets   # décors SVG -> PNG (puis conversion WebP, voir historique)
+cd android && ./gradlew :app:testDebugUnitTest :app:assembleRelease                  # nécessite le SDK Android (platform 35, build-tools 35)
+```
+
+`ParityTest` vérifie que le moteur Java classe **exactement** comme le moteur web (250 cas, ordre et scores). `android/sink` est une app de test qui accepte les images du clavier.
+
+`android/keystore/bimoji-dev.jks` est une clé de développement versionnée exprès : chaque build peut mettre à jour l'app déjà installée. Ne pas l'utiliser pour publier sur un store.
+
+## Démo web (même moteur)
+
 Chat web où des stickers de **ton** avatar apparaissent au-dessus du clavier pendant que tu tapes, avant l'envoi.
 
 ## Lancer

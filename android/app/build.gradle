@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.bimoji'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.bimoji'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Clé de développement versionnée pour que chaque build puisse mettre à jour l'app installée.
+    // Ne pas utiliser pour une publication sur un store.
+    signingConfigs {
+        dev {
+            storeFile file('../keystore/bimoji-dev.jks')
+            storePassword 'bimoji-dev'
+            keyAlias 'bimoji'
+            keyPassword 'bimoji-dev'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.dev
+        }
+        debug { signingConfig signingConfigs.dev }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = false }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

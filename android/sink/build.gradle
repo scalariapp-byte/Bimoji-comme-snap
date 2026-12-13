@@ -1,0 +1,8 @@
+// App de test uniquement : un champ texte qui accepte les images du clavier (comme une app de chat compatible).
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.bimoji.sink'
+    compileSdk 35
+    defaultConfig { applicationId 'app.bimoji.sink'; minSdk 26; targetSdk 35; versionCode 1; versionName '1' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
