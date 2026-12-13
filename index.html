@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bimoji · stickers contextuels</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="app">
+  <section class="phone" aria-label="Chat">
+    <div id="view-list">
+      <header class="bar-top"><h1>Chat</h1><span class="badge" title="Analyse 100 % locale">🔒 local</span></header>
+      <ul id="contacts"></ul>
+      <p class="hint">Ouvre une conversation et tape « mdr », « j'ai faim », « bon anniv »…</p>
+    </div>
+
+    <div id="view-chat" hidden>
+      <header class="bar-top chat-head">
+        <button id="back" class="icon" aria-label="Retour">‹</button>
+        <span id="chat-avatar"></span><b id="chat-name"></b>
+        <label class="icon small" title="Importer la planche 4x4 de cet ami (même ordre de poses)">👥<input id="import-friend" type="file" accept="image/*" hidden></label>
+      </header>
+      <div id="messages"></div>
+      <div id="tray" hidden><div class="items"></div></div>
+      <div id="drawer" hidden><p id="drawer-hint"></p><div class="items"></div></div>
+      <form id="composer" autocomplete="off">
+        <button type="button" id="btn-drawer" class="icon" aria-label="Tous les stickers">🙂</button>
+        <input id="input" placeholder="Envoyer un chat" enterkeyhint="send">
+        <button class="icon send" aria-label="Envoyer">➤</button>
+      </form>
+    </div>
+    <div id="toast" hidden></div>
+  </section>
+
+  <aside class="panel" aria-label="Coulisses du moteur">
+    <h2>Coulisses</h2>
+
+    <details open><summary>1 · Analyse du texte (sur l'appareil)</summary>
+      <p class="mono" id="tokens"></p>
+      <div id="intents"></div>
+      <table><thead><tr><th>déclencheur</th><th>type</th><th>intention</th><th>poids</th><th></th></tr></thead><tbody id="matches"></tbody></table>
+      <ol id="ranking"></ol>
+    </details>
+
+    <details open><summary>2 · Signaux extérieurs</summary>
+      <div id="ctx-chips"></div>
+      <label>Date/heure simulée <input id="sim-date" type="datetime-local"></label>
+      <label>Météo <select id="sim-weather">
+        <option value="auto">réelle (si activée)</option><option value="none">aucune</option>
+        <option value="rain">pluie</option><option value="snow">neige</option><option value="sunny">soleil</option>
+        <option value="hot">canicule</option><option value="cold">froid</option></select></label>
+      <label class="row"><input id="sim-airport" type="checkbox"> Je suis à l'aéroport (simulé)</label>
+      <button id="btn-weather" type="button">📍 Activer la météo réelle</button>
+      <small id="weather-state"></small>
+    </details>
+
+    <details><summary>3 · Profil & packs</summary>
+      <label>Mon anniversaire <input id="me-birthday" type="date"></label>
+      <label>Remplacer ma planche 4x4 <input id="import-me" type="file" accept="image/*"></label>
+      <button id="btn-reset" type="button" class="danger">Tout effacer</button>
+    </details>
+
+    <details><summary>Vie privée</summary>
+      <ul class="privacy">
+        <li>Le texte est analysé dans ce navigateur, à chaque frappe, avant l'envoi. Aucune requête réseau pour les suggestions.</li>
+        <li>Heure et calendrier : horloge locale.</li>
+        <li>Météo : seulement si tu cliques. Coordonnées arrondies à ~11 km, envoyées à Open-Meteo, rien d'autre.</li>
+        <li>Aéroport : simulé. Le détecter réellement demande une base de lieux (API externe ou carte embarquée).</li>
+        <li>Chats et packs : localStorage de ce navigateur.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
