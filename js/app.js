@@ -1,4 +1,5 @@
 import { EXTRAS } from './extras.js';
+import { PERSOS } from './persos.js';
 import { analyze } from './nlp.js';
 import { timeSignals, calendarSignals, fetchWeather, mergeTags, TAG_LABELS } from './context.js';
 import { rankStickers } from './ranker.js';
@@ -132,7 +133,7 @@ function autoReply(msg) {
   if (!packOf(f.pack)) return;
   const id = current;
   const intents = msg.type === 'text' ? analyze(msg.text).intents
-    : msg.recipe.kind === 'solo' ? tileById(msg.recipe.tile).int : msg.recipe.kind === 'extra' ? EXTRAS.find((e) => e.id === msg.recipe.extra).int : DUOS.find((d) => d.id === msg.recipe.duo).int;
+    : msg.recipe.kind === 'solo' ? tileById(msg.recipe.tile).int : msg.recipe.kind === 'extra' ? (EXTRAS.find((e) => e.id === msg.recipe.extra)?.int || {}) : DUOS.find((d) => d.id === msg.recipe.duo).int;
   const [best] = rankStickers({ text: intents, ctx: context(), mode: 'typing', hasFriend: false, limit: 3 })
     .sort(() => Math.random() - 0.5).slice(0, 1);
   if (!best) return;
@@ -163,7 +164,8 @@ function update() {
 function renderDrawer(ctx = context(), hasFriend = !!packOf(friend()?.pack)) {
   const all = rankStickers({ text: {}, ctx, mode: 'drawer', hasFriend });
   const seen = new Set();
-  const items = all.filter((r) => !seen.has(recipeKey(r)) && seen.add(recipeKey(r)));
+  const items = all.filter((r) => !seen.has(recipeKey(r)) && seen.add(recipeKey(r)))
+    .concat(PERSOS.map((id) => ({ kind: 'extra', extra: id, score: 0, why: { text: 0, ctx: 0 } })));
   const top = items.filter((r) => r.why.ctx > 0);
   $('#drawer-hint').textContent = top.length ? `En tête : ${Object.keys(ctx).map((k) => TAG_LABELS[k]).filter(Boolean).join(' · ')}` : 'Aucun signal fort : tri par popularité';
   $('#drawer .items').innerHTML = items.map((r, i) => `<button class="pick" data-i="${i}">${stickerHTML(r, packsFor('me'))}</button>`).join('');

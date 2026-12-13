@@ -48,6 +48,9 @@ public final class BimojiIME extends InputMethodService {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private int stripGen, gridGen;
+    private boolean persoMode;
+    private TextView gridLabel, persoChip;
+    private static final int PAGE = 32;
 
     private LinearLayout strip, grid;
     private TextView friendChip, stripTitle;
@@ -110,7 +113,13 @@ public final class BimojiIME extends InputMethodService {
         hs.addView(strip);
         root.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 76)));
 
-        root.addView(label("Tous les Bimoji"));
+        LinearLayout gbar = new LinearLayout(c);
+        gbar.setGravity(Gravity.CENTER_VERTICAL);
+        gridLabel = label("Tous les Bimoji");
+        gbar.addView(gridLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        persoChip = chip("🧑 Persos", v -> { persoMode = !persoMode; fillGrid(); }, Ui.SPECIAL);
+        gbar.addView(persoChip);
+        root.addView(gbar);
         gridScroll = new ScrollView(c);
         grid = new LinearLayout(c);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -242,24 +251,42 @@ public final class BimojiIME extends InputMethodService {
         for (int i = 0; i < list.size(); i++) strip.addView(stickerView(list.get(i), bmps.get(i), px));
     }
 
+    /** Grille paginée (32 par page) : les bitmaps de ~900 stickers ne tiennent pas en mémoire d'un coup. */
     private void fillGrid() {
         grid.removeAllViews();
         gridScroll.scrollTo(0, 0);
+        gridLabel.setText(persoMode ? "Persos" : "Tous les Bimoji");
+        persoChip.setText(persoMode ? "← Bimoji" : "🧑 Persos");
         final int gen = ++gridGen;
-        final int cell = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 8)) / 4 - Ui.dp(this, 8);
         worker.execute(() -> {
-            List<Recipe> all = store.ranker.rank(new LinkedHashMap<>(), store.context(), false, store.activeFriend() != null, 0);
+            List<Recipe> all;
+            if (persoMode) { all = new ArrayList<>(); for (String id : store.data.persos) all.add(Recipe.extra(id)); }
+            else all = store.ranker.rank(new LinkedHashMap<>(), store.context(), false, store.activeFriend() != null, 0);
+            ui.post(() -> { if (gen == gridGen) addPage(all, 0, gen); });
+        });
+    }
+
+    private void addPage(List<Recipe> all, int from, int gen) {
+        final int cell = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 8)) / 4 - Ui.dp(this, 8);
+        final int to = Math.min(all.size(), from + PAGE);
+        worker.execute(() -> {
             List<Bitmap> bmps = new ArrayList<>();
-            for (Recipe r : all) bmps.add(renderer.thumb(r, cell));
+            for (int i = from; i < to; i++) bmps.add(renderer.thumb(all.get(i), cell));
             ui.post(() -> {
                 if (gen != gridGen) return;
+                if (grid.getChildCount() > 0) grid.removeViewAt(grid.getChildCount() - 1); // bouton « Plus »
                 LinearLayout row = null; int used = 4;
-                for (int i = 0; i < all.size(); i++) {
-                    int span = all.get(i).isDuo() ? 2 : 1;
+                for (int i = from; i < to; i++) {
+                    Recipe r = all.get(i);
+                    int span = r.isDuo() ? 2 : 1;
                     if (used + span > 4) { row = new LinearLayout(this); grid.addView(row); used = 0; }
-                    row.addView(stickerView(all.get(i), bmps.get(i), cell));
+                    row.addView(stickerView(r, bmps.get(i - from), cell));
                     used += span;
                 }
+                if (to < all.size()) {
+                    TextView more = chip("Plus (" + (all.size() - to) + ")", v -> addPage(all, to, gen), Ui.SPECIAL);
+                    grid.addView(more);
+                } else grid.addView(new View(this));
             });
         });
     }

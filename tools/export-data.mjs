@@ -5,6 +5,7 @@ import { TILES, DECOS, CAPTIONS, DUOS } from '../js/pack.js';
 import { analyze } from '../js/nlp.js';
 import { rankStickers } from '../js/ranker.js';
 import { EXTRAS } from '../js/extras.js';
+import { PERSOS } from '../js/persos.js';
 
 const pairs = (o = {}) => Object.entries(o);
 const lexicon = pairs(LEXICON).map(([intent, list]) => [intent, list.map((e) => {
@@ -17,6 +18,7 @@ const data = {
   tiles: TILES.map((t) => ({ id: t.id, name: t.name, hat: !!t.hat, int: pairs(t.int), pop: t.pop })),
   decos: DECOS.map((d) => ({ id: d.id, label: d.label, topical: !!d.topical, ctx: pairs(d.ctx), int: pairs(d.int), compat: d.compat })),
   captions: CAPTIONS.map((c) => ({ text: c.text, int: pairs(c.int), compat: c.compat })),
+  persos: PERSOS,
   extras: EXTRAS.map((e) => ({ id: e.id, int: pairs(e.int) })),
   duos: DUOS.map((d) => ({ id: d.id, me: d.me, friend: d.friend, fx: d.fx, meDeco: d.meDeco || null, friendDeco: d.friendDeco || null, caption: d.caption, int: pairs(d.int), ctx: pairs(d.ctx) })),
 };

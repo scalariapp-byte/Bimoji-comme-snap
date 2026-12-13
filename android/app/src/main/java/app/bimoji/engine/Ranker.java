@@ -20,7 +20,7 @@ public final class Ranker {
         public boolean isDuo() { return duo != null; }
         public boolean isExtra() { return extra != null; }
         public String key() { return extra != null ? "x:" + extra : duo != null ? duo : tile + "|" + (deco == null ? "" : deco) + "|" + (caption == null ? "" : caption); }
-        static Recipe extra(String id) { Recipe r = new Recipe(0, null, null, null); r.extra = id; return r; }
+        public static Recipe extra(String id) { Recipe r = new Recipe(0, null, null, null); r.extra = id; return r; }
         public static Recipe parse(String key) {
             if (key.startsWith("x:")) return extra(key.substring(2));
             if (!key.contains("|")) return new Recipe(0, null, null, key);

@@ -37,6 +37,7 @@ public final class Data {
     public final List<Caption> captions = new ArrayList<>();
     public final List<Duo> duos = new ArrayList<>();
     public final List<Extra> extras = new ArrayList<>();
+    public final List<String> persos = new ArrayList<>();
 
     public Data(String json) throws JSONException {
         JSONObject o = new JSONObject(json);
@@ -86,6 +87,8 @@ public final class Data {
             x.caption = d.getString("caption"); x.intW = weights(d.getJSONArray("int")); x.ctx = weights(d.getJSONArray("ctx"));
             duos.add(x);
         }
+        JSONArray ps = o.optJSONArray("persos");
+        if (ps != null) for (int i = 0; i < ps.length(); i++) persos.add(ps.getString(i));
         JSONArray xs = o.optJSONArray("extras");
         if (xs != null) for (int i = 0; i < xs.length(); i++) {
             Extra x = new Extra();
