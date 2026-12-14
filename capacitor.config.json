@@ -1,0 +1,6 @@
+{
+  "appId": "app.aerith.game",
+  "appName": "Les Vents d'Aerith",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1a2a5a" }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Les Vents d\'Aerith</string>
+    <string name="title_activity_main">Les Vents d\'Aerith</string>
+    <string name="package_name">app.aerith.game</string>
+    <string name="custom_url_scheme">app.aerith.game</string>
+</resources>
