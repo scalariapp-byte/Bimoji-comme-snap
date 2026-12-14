@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Les Vents d'Aerith</title>
+<meta name="claude:search" content="Jeu 3D de montgolfière dans un archipel d'îles flottantes. On ne contrôle que l'altitude pour attraper des courants de vent colorés et livrer des colis entre les îles, avec trois pouvoirs : Souffle, Œil du ciel et Ancre céleste. Style pastel, cycle jour/nuit, jouable au clavier ou au tactile en paysage.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{height:100%;overflow:hidden;background:#1a2a5a;font-family:Fredoka,system-ui,sans-serif;color:#fff}
+canvas{display:block}
+.h{position:fixed;pointer-events:none;text-shadow:0 1px 3px #0009}
+.cd{background:#10204ad0;border-radius:14px;padding:8px 12px}
+#mis{top:10px;left:10px;max-width:34%;font-size:14px;line-height:1.3}
+#mis b{color:#ffd36b}
+#st{top:10px;right:10px;font-size:13px;width:170px}
+.bar{height:9px;border-radius:5px;background:#ffffff25;overflow:hidden;margin:2px 0 6px}
+.bar i{display:block;height:100%;width:50%;transition:width .2s}
+#coal i{background:linear-gradient(90deg,#ff7a3d,#ffc23d)}
+#br i{background:linear-gradient(90deg,#6be0ff,#c9a6ff)}
+#cp{top:8px;left:50%;margin-left:-48px;width:96px;height:96px;border-radius:50%;background:#10204a99;border:2px solid #ffffff40}
+#cp span{position:absolute;left:50%;top:50%;width:0;height:0}
+#ta,#wa{position:absolute;transform-origin:50% 100%}
+#ta{left:-9px;top:-42px;width:18px;height:42px;background:#ffd36b;clip-path:polygon(50% 0,100% 45%,64% 45%,64% 100%,36% 100%,36% 45%,0 45%)}
+#wa{left:-6px;top:-28px;width:12px;height:28px;background:#7fe8ff;clip-path:polygon(50% 0,100% 45%,64% 45%,64% 100%,36% 100%,36% 45%,0 45%)}
+#ds{position:absolute;top:100px;left:-30px;width:156px;text-align:center;font-size:12px}
+#pw{bottom:14px;left:14px;display:flex;gap:10px}
+.b{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:3px solid #ffffff70;background:#10204ad0;color:#fff;font:600 12px Fredoka,sans-serif;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden}
+.b small{font-size:11px;opacity:.75}
+.b.off{opacity:.45}
+.b .k{position:absolute;inset:auto 0 0 0;background:#ffffff35;height:0}
+#burn{position:fixed;right:18px;bottom:16px;width:116px;height:116px;font-size:16px;border-color:#ffb36b;background:radial-gradient(#ff8a3d,#c2401f)}
+#burn.on{transform:scale(.94);box-shadow:0 0 30px #ffa53d}
+#tt{top:150px;left:50%;transform:translateX(-50%);font-size:18px;font-weight:600;opacity:0;transition:opacity .3s;white-space:nowrap}
+#tt.on{opacity:1}
+#go,#rot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:linear-gradient(#0d1b3acc,#4a2a5acc)}
+#go h1{font-size:clamp(34px,7vw,64px);line-height:1.05;color:#ffd36b;text-shadow:0 4px 0 #a0522d}
+#go p{max-width:620px;margin:12px 0;font-size:16px;line-height:1.45}
+#go button{pointer-events:auto;margin-top:8px;font:700 22px Fredoka,sans-serif;padding:14px 42px;border-radius:40px;border:0;background:#ffd36b;color:#5a2a10;cursor:pointer}
+#rot{display:none;z-index:9;font-size:22px}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+</style></head><body>
+<div id="mis" class="h cd">Chargement…</div>
+<div id="cp" class="h"><span><i id="wa"></i><i id="ta"></i></span><div id="ds"></div></div>
+<div id="st" class="h cd"><div id="sc"></div>Charbon<div class="bar" id="coal"><i></i></div>Souffle<div class="bar" id="br"><i></i></div><div id="al"></div></div>
+<div id="tt" class="h"></div>
+<div id="pw" class="h"></div>
+<button id="burn" class="b">Chauffer<small>maintenir</small></button>
+<div id="go"><h1>Les Vents d'Aerith</h1>
+<p>Tu es le dernier courrier du ciel. Ta montgolfière ne se dirige pas : tu ne contrôles que l'altitude. Chaque couche de ciel a son propre vent coloré. Monte et descends pour attraper le bon courant, pose-toi sur l'île indiquée et livre ton colis.</p>
+<p><b>Chauffer</b> : maintenir (Espace) · <b>Caméra</b> : glisser (← →) · <b>Pouvoirs</b> : 1 Souffle, 2 Œil du ciel, 3 Ancre céleste<br>Les lucioles dorées rechargent charbon et souffle. Les îles rechargent le charbon.</p>
+<button id="play">Décoller</button></div>
+<div id="rot">Tourne ton téléphone en paysage</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),V=THREE.Vector3,TAU=Math.PI*2;
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.9},o));
+const bas=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o));
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const D=new THREE.Object3D();
+function sh(m,c=1,r=1){m.castShadow=c;m.receiveShadow=r;return m}
+
+// Ciel, étoiles, soleil, lumières
+const sU={top:{value:new THREE.Color()},bot:{value:new THREE.Color()}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.ShaderMaterial({uniforms:sU,side:THREE.BackSide,depthWrite:false,
+vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'uniform vec3 top,bot;varying vec3 p;void main(){float h=clamp(p.y*1.8+.2,0.,1.);gl_FragColor=vec4(mix(bot,top,pow(h,.6)),1.);}'}));
+S.add(sky);
+const sg=new THREE.BufferGeometry(),sa=[];
+for(let i=0;i<700;i++){const v=new V(rnd()-.5,rnd()*.9+.05,rnd()-.5).normalize().multiplyScalar(1700);sa.push(v.x,v.y,v.z)}
+sg.setAttribute('position',new THREE.Float32BufferAttribute(sa,3));
+const stars=new THREE.Points(sg,new THREE.PointsMaterial({size:2,sizeAttenuation:false,transparent:true,fog:false}));sky.add(stars);
+const sun=new THREE.Mesh(new THREE.SphereGeometry(45,20,12),bas(0xfff2c0,{fog:false}));S.add(sun);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(30,20,12),bas(0xdfe6ff,{fog:false}));S.add(moon);
+const hemi=new THREE.HemisphereLight(0xd6ecff,0x6a5a8a,.7);S.add(hemi);
+const L=new THREE.DirectionalLight(0xfff0d6,1.1);L.castShadow=true;L.shadow.mapSize.set(1024,1024);
+Object.assign(L.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:400});S.add(L,L.target);
+S.fog=new THREE.Fog(0xffe1c0,220,900);
+
+// Îles flottantes
+const ISL=[['Port-Brise',0,0,22,17],['Fournil',150,70,38,14],['Verger',-135,120,52,16],['Phare',-70,-165,30,12],['Forge',185,-130,64,15],['Jardins',30,235,44,15],['Observatoire',-245,-30,82,14]];
+const isl=ISL.map(([n,x,z,top,r],i)=>{
+ const g=new THREE.Group();g.position.set(x,top,z);S.add(g);
+ const dp=r*1.7,cg=new THREE.ConeGeometry(r,dp,10,4),p=cg.attributes.position;
+ for(let k=0;k<p.count;k++){const a=p.getX(k),b=p.getY(k),c=p.getZ(k);if(b<-dp/2+.01)continue;const h=Math.sin(a*12.9+b*78.2+c*37.7)*43758.5,n=(h-Math.floor(h)-.5)*.35;p.setXYZ(k,a*(1+n),b+n*2,c*(1+n))}
+ cg.computeVertexNormals();
+ const rk=sh(new THREE.Mesh(cg,std(0x8a6f5c)));rk.rotation.x=Math.PI;rk.position.y=-dp/2-1.6;g.add(rk);
+ const dt=sh(new THREE.Mesh(new THREE.CylinderGeometry(r,r*.97,1.6,20),std(0xa07a55)));dt.position.y=-1.1;g.add(dt);
+ const gr=sh(new THREE.Mesh(new THREE.CylinderGeometry(r*1.03,r*1.03,.6,20),std(i%2?0x8fd16f:0x7cc46a)),0,1);gr.position.y=-.3;g.add(gr);
+ for(let k=0;k<4;k++){const s=new THREE.Mesh(new THREE.DodecahedronGeometry(1+rnd()*2),std(0x7a6050));const a=rnd()*TAU;s.position.set(Math.cos(a)*r*.8,-dp*.4-rnd()*8,Math.sin(a)*r*.8);g.add(s)}
+ const ha=rnd()*TAU,hx=Math.cos(ha)*r*.55,hz=Math.sin(ha)*r*.55,h=new THREE.Group();h.position.set(hx,0,hz);h.rotation.y=-ha;g.add(h);
+ const wall=sh(new THREE.Mesh(new THREE.BoxGeometry(4,3.4,4),std(0xfff1dc)));wall.position.y=1.7;h.add(wall);
+ const roof=sh(new THREE.Mesh(new THREE.ConeGeometry(3.7,2.8,4),std([0xd9534f,0x4a7fd9,0xe08a3d,0x9b59b6][i%4])));roof.position.y=4.8;roof.rotation.y=Math.PI/4;h.add(roof);
+ const dr=new THREE.Mesh(new THREE.BoxGeometry(.1,1.8,1),std(0x6b4320));dr.position.set(-2.01,.9,0);h.add(dr);
+ const wi=new THREE.Mesh(new THREE.BoxGeometry(1,1,.1),bas(0xffd36b));wi.position.set(0,2,2.01);h.add(wi);
+ const nt=Math.round(r*.7);for(let k=0;k<nt;k++){const a=rnd()*TAU,d=r*(.3+rnd()*.6),tx=Math.cos(a)*d,tz=Math.sin(a)*d;if(Math.hypot(tx-hx,tz-hz)<4.5||d<5)continue;
+  const t=new THREE.Group(),s=.7+rnd()*.6;t.position.set(tx,0,tz);t.scale.setScalar(s);g.add(t);
+  const tr=sh(new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,2,6),std(0x7a5232)));tr.position.y=1;t.add(tr);
+  const fo=sh(new THREE.Mesh(rnd()<.5?new THREE.ConeGeometry(1.8,4,7):new THREE.IcosahedronGeometry(1.9,0),std([0x4fa65a,0x6cbf4e,0x3d8f5f,0xe6a0c4][rnd()*4|0])));fo.position.y=3.6;t.add(fo)}
+ const cr=new THREE.Mesh(new THREE.OctahedronGeometry(1.6),bas(0xffd36b));cr.position.y=14;cr.visible=false;g.add(cr);
+ const bm=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,400,8,1,true),bas(0xffd36b,{transparent:true,opacity:.25,depthWrite:false,blending:THREE.AdditiveBlending}));bm.position.y=214;bm.visible=false;g.add(bm);
+ return {n,x,z,top,r,i,cr,bm,lit:false}});
+const tb=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,420,10,1,true),bas(0x7fe8ff,{transparent:true,opacity:.35,depthWrite:false}));S.add(tb);
+
+// Rochers flottants lointains
+const fr=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),std(0x8a7468),60);
+for(let k=0;k<60;k++){const a=rnd()*TAU,d=320+rnd()*450;D.position.set(Math.cos(a)*d,rnd()*160-10,Math.sin(a)*d);D.rotation.set(rnd()*3,rnd()*3,0);D.scale.setScalar(3+rnd()*12);D.updateMatrix();fr.setMatrixAt(k,D.matrix)}
+S.add(fr);
+
+// Nuages : mer en bas + nuages qui dérivent
+const cm=std(0xffffff,{roughness:1});
+const sea=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),cm,320);
+for(let k=0;k<320;k++){const a=rnd()*TAU,d=Math.sqrt(rnd())*750;D.position.set(Math.cos(a)*d,-16+rnd()*5,Math.sin(a)*d);D.rotation.set(0,0,0);D.scale.set(14+rnd()*14,6+rnd()*6,14+rnd()*14);D.updateMatrix();sea.setMatrixAt(k,D.matrix)}
+sea.receiveShadow=true;S.add(sea);
+const pl=new THREE.Mesh(new THREE.CircleGeometry(1600,48),std(0xf4f0ff,{flatShading:false}));pl.rotation.x=-Math.PI/2;pl.position.y=-14;S.add(pl);
+const NC=45,hc=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),cm,NC*4),cl=[];
+for(let k=0;k<NC;k++){const a=rnd()*TAU,d=rnd()*420;cl.push({p:new V(Math.cos(a)*d,12+rnd()*100,Math.sin(a)*d),o:[0,1,2,3].map(()=>new V((rnd()-.5)*12,(rnd()-.5)*3,(rnd()-.5)*8)),s:[0,1,2,3].map(()=>4+rnd()*5)})}
+hc.castShadow=true;S.add(hc);
+
+// Courants de vent
+const LAY=[[4,24,.4,7,0x5fc8ff,'Brise azur'],[24,44,2.3,9,0xff7eb9,'Courant rose'],[44,64,4.2,8,0x7fe05f,'Vent vert'],[64,84,1.3,10,0xffb330,'Souffle d\'or'],[84,112,5.3,11,0xa77bff,'Haut violet']].map(([y0,y1,a,s,c,n])=>{
+ const d=new V(Math.cos(a),0,Math.sin(a)),N=180,m=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.3,1),bas(c,{transparent:true,opacity:.6,depthWrite:false}),N),q=new THREE.Quaternion().setFromUnitVectors(new V(0,0,1),d),pp=[];
+ for(let k=0;k<N;k++)pp.push(new V((rnd()-.5)*300,y0+rnd()*(y1-y0),(rnd()-.5)*300));
+ S.add(m);return {y0,y1,s,c,n,d,m,q,pp,ph:rnd()*9}});
+const lay=y=>LAY.find(l=>y<l.y1)||LAY[4];
+
+// Lucioles thermiques
+const NF=30,ff=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.7,0),bas(0xfff27a),NF),fp=[];
+const fspot=()=>{const a=Math.random()*TAU,d=40+Math.random()*250;return new V(Math.cos(a)*d,10+Math.random()*95,Math.sin(a)*d)};
+for(let k=0;k<NF;k++)fp.push(fspot());S.add(ff);
+const fg=new THREE.InstancedMesh(new THREE.SphereGeometry(1.8,10,8),bas(0xffe066,{transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}),NF);S.add(fg);
+
+// Montgolfière
+const B=new THREE.Group();S.add(B);
+const eg=new THREE.SphereGeometry(5,28,20),ep=eg.attributes.position,ec=[];
+for(let k=0;k<ep.count;k++){let x=ep.getX(k),y=ep.getY(k),z=ep.getZ(k);if(y<0){const f=1-Math.pow(-y/5,1.6)*.62;x*=f;z*=f;y*=1.3}ep.setXYZ(k,x,y,z);
+ const a=Math.atan2(z,x),st=((a+Math.PI)/TAU*12|0)%2,c=new THREE.Color(Math.abs(y-.5)<.9?0xffd36b:st?0xff5d6c:0xfff1dc);ec.push(c.r,c.g,c.b)}
+eg.setAttribute('color',new THREE.Float32BufferAttribute(ec,3));eg.computeVertexNormals();
+const env=sh(new THREE.Mesh(eg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7})));env.position.y=14;B.add(env);
+const sk=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.1,1.6,14,1,true),std(0xa8323e,{side:THREE.DoubleSide}));sk.position.y=7.4;B.add(sk);
+const bk=sh(new THREE.Mesh(new THREE.BoxGeometry(2.6,1.8,2.6),std(0x9a6232)));bk.position.y=.9;B.add(bk);
+const rim=new THREE.Mesh(new THREE.BoxGeometry(2.8,.3,2.8),std(0x6b4320));rim.position.y=1.85;B.add(rim);
+const rm=std(0x5a3a20);
+for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const p1=new V(a*1.2,1.9,b*1.2),p2=new V(a*1.3,6.8,b*1.3),dd=p2.clone().sub(p1),r=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,dd.length(),4),rm);r.position.copy(p1).add(p2).multiplyScalar(.5);r.quaternion.setFromUnitVectors(new V(0,1,0),dd.normalize());B.add(r)}
+const bu=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.8,8),std(0x555566,{metalness:.6}));bu.position.y=4.4;B.add(bu);
+const fl=new THREE.Mesh(new THREE.ConeGeometry(.55,2.2,8),bas(0xffa53d,{transparent:true,opacity:.9}));fl.position.y=5.9;B.add(fl);
+const fL=new THREE.PointLight(0xffa040,0,40);fL.position.y=6;B.add(fL);
+const ln=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),bas(0xffe9a0));ln.position.set(1.45,1.6,1.45);B.add(ln);
+const lL=new THREE.PointLight(0xffd080,0,25);lL.position.copy(ln.position);B.add(lL);
+const pc=sh(new THREE.Mesh(new THREE.BoxGeometry(1,.8,.8),std(0xd9a066)));pc.position.set(-.4,2.1,0);pc.rotation.y=.4;B.add(pc);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(4.5,.18,8,40),bas(0xffd36b));ring.rotation.x=Math.PI/2;ring.position.y=1;B.add(ring);
+
+// État du jeu
+const P={p:new V(0,22,0),v:new V(),g:new V(),vy:0,heat:0,coal:100,br:40,land:isl[0],anc:0,eye:0,sc:0,last:0,cd:[0,0,0],kick:0};
+const POW=[['Souffle',25,3],['Œil du ciel',35,12],['Ancre',30,8]];
+const ITEMS=['Farine pour le boulanger','Lettre d\'amour','Œuf de griffon (fragile)','Graines de lune','Lanterne neuve','Remèdes','Carte des vents','Pain chaud','Boussole ancienne'];
+let M=null,burn=false,yaw=.8,pit=.32,run=false,t=0,dayT=60,noCoal=0;
+function mis(from){const o=isl.filter(I=>I.i!==from&&!I.lit),pool=o.length?o:isl.filter(I=>I.i!==from),T=pool[Math.random()*pool.length|0];
+ M={to:T.i,it:ITEMS[Math.random()*ITEMS.length|0],t:0};tb.position.set(T.x,T.top+210,T.z)}
+let tto;function toast(s){const e=$('tt');e.textContent=s;e.classList.add('on');clearTimeout(tto);tto=setTimeout(()=>e.classList.remove('on'),2400)}
+function onLand(I){P.last=I.i;if(M&&I.i===M.to){const b=Math.max(0,150-M.t|0);P.sc+=100+b;if(!I.lit){I.lit=true;I.cr.visible=I.bm.visible=true}
+ const n=isl.filter(i=>i.lit).length;toast(n===isl.length?'Archipel entier reconnecté ! Continue tes tournées':`Livré à ${I.n} ! +${100+b}`);mis(I.i)}else toast('Escale : '+I.n)}
+const fwd=()=>new V(-Math.sin(yaw),0,-Math.cos(yaw)),rgt=()=>new V(Math.cos(yaw),0,-Math.sin(yaw));
+function use(i){if(!run)return;const [n,c,cd]=POW[i];if(P.cd[i]>0)return;if(P.br<c)return toast('Pas assez de souffle');
+ P.br-=c;P.cd[i]=cd;if(i==0){P.g.addScaledVector(fwd(),26);P.kick=1;toast('Souffle !')}if(i==1){P.eye=10;toast('Œil du ciel : les vents se révèlent')}if(i==2){P.anc=4;toast('Ancre céleste')}}
+
+// Interface
+$('pw').innerHTML=POW.map((p,i)=>`<button class="b" id="p${i}"><i class="k"></i>${p[0]}<small>${p[1]} · ${i+1}</small></button>`).join('');
+POW.forEach((_,i)=>$('p'+i).addEventListener('pointerdown',e=>{e.preventDefault();use(i)}));
+const bb=$('burn'),bon=v=>e=>{e.preventDefault();burn=v;bb.classList.toggle('on',v)};
+bb.addEventListener('pointerdown',bon(true));['pointerup','pointercancel','pointerleave'].forEach(ev=>bb.addEventListener(ev,bon(false)));
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space'){burn=true;bb.classList.add('on');e.preventDefault()}if(e.key>='1'&&e.key<='3')use(+e.key-1)});
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Space'){burn=false;bb.classList.remove('on')}});
+let drag=null;const cv=R.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;yaw-=(e.clientX-drag.x)*.006;pit=Math.min(1.1,Math.max(.02,pit+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY});
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null});
+$('play').onclick=()=>{$('go').style.display='none';run=true;mis(0);toast('Livre le colis à '+isl[M.to].n);
+ const d=document.documentElement;try{const r=d.requestFullscreen&&d.requestFullscreen();r&&r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}};
+
+// Boucle
+const cA=new THREE.Color(),cB=new THREE.Color(),tmp=new V(),clk=new THREE.Clock();
+const DT=new THREE.Color(0x3f86e0),DB=new THREE.Color(0xffe1c0),NT=new THREE.Color(0x0a1030),NB=new THREE.Color(0x2b2a5e),SS=new THREE.Color(0xff8a5c);
+function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clk.getDelta());t+=dt;dayT+=dt;
+ // jour / nuit
+ const ph=dayT/360*TAU,sy=Math.sin(ph),day=THREE.MathUtils.smoothstep(sy,-.35,.15),dusk=Math.max(0,1-Math.abs(sy)*3.5);
+ const sd=new V(Math.cos(ph)*.7,sy,.45).normalize();
+ cA.copy(NT).lerp(DT,day);cB.copy(NB).lerp(DB,day).lerp(SS,dusk*.6);sU.top.value.copy(cA);sU.bot.value.copy(cB);S.fog.color.copy(cB);
+ stars.material.opacity=1-day;hemi.intensity=.3+.5*day;L.intensity=1.1*Math.max(0,day*Math.min(1,sy*4+.3));
+ if(run){
+  if(keys.ArrowLeft||keys.KeyA)yaw+=dt*1.6;if(keys.ArrowRight||keys.KeyD)yaw-=dt*1.6;
+  P.cd=P.cd.map(c=>Math.max(0,c-dt));P.eye=Math.max(0,P.eye-dt);P.anc=Math.max(0,P.anc-dt);
+  if(burn&&P.coal>0){P.heat=Math.min(1,P.heat+dt*.9);P.coal=Math.max(0,P.coal-dt*5)}else P.heat=Math.max(0,P.heat-dt*.35);
+  if(burn&&P.coal<=0&&t-noCoal>3){noCoal=t;toast('Plus de charbon ! Pose-toi ou attrape une luciole')}
+  P.vy+=((P.heat-.45)*14-P.vy*.8)*dt;
+  const l=lay(P.p.y);
+  if(P.anc>0){P.vy=0;P.v.set(0,0,0);P.g.set(0,0,0)}
+  else if(!P.land){P.v.lerp(tmp.copy(l.d).multiplyScalar(l.s),1-Math.exp(-dt*.9));P.br=Math.min(100,P.br+l.s*.35*dt)}
+  else{P.v.set(0,0,0);P.coal=Math.min(100,P.coal+dt*25);P.br=Math.min(100,P.br+dt)}
+  const hd=Math.hypot(P.p.x,P.p.z);if(hd>380){P.v.addScaledVector(tmp.set(-P.p.x/hd,0,-P.p.z/hd),dt*12);if(hd>400&&t%4<dt)toast('Les vents te ramènent vers l\'archipel')}
+  P.p.addScaledVector(P.v,dt).addScaledVector(P.g,dt);P.p.y+=P.vy*dt;P.g.multiplyScalar(Math.exp(-dt*1.3));
+  if(P.p.y>118){P.p.y=118;P.vy=Math.min(P.vy,0);if(t%3<dt)toast('Air trop rare là-haut')}
+  if(P.land&&P.p.y>P.land.top+.3)P.land=null;
+  for(const I of isl){const dx=P.p.x-I.x,dz=P.p.z-I.z,d=Math.hypot(dx,dz);if(d>I.r+5)continue;
+   if(d<I.r&&P.p.y<=I.top+.05&&P.p.y>I.top-4&&P.vy<=0){P.p.y=I.top;P.vy=0;if(!P.land){P.land=I;onLand(I)}}
+   else if(d<I.r+3&&P.p.y<I.top-4&&P.p.y+18>I.top-I.r*1.7){const k=(I.r+3.1)/(d||1);P.p.x=I.x+dx*k;P.p.z=I.z+dz*k}}
+  if(P.p.y<-12){const I=isl[P.last];toast('Perdu dans la mer de nuages… retour à '+I.n);P.p.set(I.x,I.top,I.z);P.vy=0;P.v.set(0,0,0);P.g.set(0,0,0);P.heat=0;P.coal=Math.max(P.coal,40);P.land=I}
+  if(M)M.t+=dt;
+  // lucioles
+  for(let k=0;k<NF;k++){const f=fp[k];if(f.distanceTo(tmp.copy(P.p).setY(P.p.y+4))<5){P.coal=Math.min(100,P.coal+25);P.br=Math.min(100,P.br+20);toast('Luciole thermique ! +charbon +souffle');fp[k]=fspot()}}
+ }else yaw+=dt*.08;
+ // montgolfière
+ B.position.copy(P.p);B.rotation.z=Math.sin(t*1.3)*.03;B.rotation.x=Math.cos(t*1.1)*.03;
+ fl.scale.set(.6+P.heat*.6,.3+P.heat*1.2*(burn?1+Math.sin(t*40)*.15:1),.6+P.heat*.6);fl.visible=P.heat>.03;fL.intensity=P.heat*2.5;
+ lL.intensity=(1-day)*1.5;pc.visible=!!M;ring.visible=P.anc>0;ring.rotation.z=t*2;ring.scale.setScalar(1+Math.sin(t*6)*.05);
+ // caméra
+ P.kick=Math.max(0,P.kick-dt*1.5);C.fov=62+P.kick*10;C.updateProjectionMatrix();
+ const tg=tmp.copy(P.p).add(new V(0,9,0)),dd=32,cp=new V(Math.sin(yaw)*Math.cos(pit)*dd,Math.sin(pit)*dd,Math.cos(yaw)*Math.cos(pit)*dd).add(tg);
+ C.position.lerp(cp,1-Math.exp(-dt*6));C.lookAt(tg);
+ sky.position.copy(C.position);sun.position.copy(C.position).addScaledVector(sd,1500);moon.position.copy(C.position).addScaledVector(sd,-1500);
+ L.position.copy(P.p).addScaledVector(sy>0?sd:sd.clone().negate(),120);L.target.position.copy(P.p);
+ // vents
+ const vis=P.eye>0?1:.15+.55*day;
+ for(const l of LAY){const cur=l===lay(P.p.y),len=4+l.s*.8,th=P.eye>0?2.2:1;l.m.material.opacity=vis*(cur?1:.6);
+  for(let k=0;k<l.pp.length;k++){const q=l.pp[k];q.addScaledVector(l.d,l.s*2.2*dt);
+   for(const a of ['x','z']){const r=q[a]-P.p[a];if(r>150)q[a]-=300;else if(r<-150)q[a]+=300}
+   D.position.set(q.x,q.y+Math.sin(t*2+k)*.4,q.z);D.quaternion.copy(l.q);D.rotation.setFromQuaternion(l.q);D.scale.set(th,th,len);D.updateMatrix();l.m.setMatrixAt(k,D.matrix)}
+  l.m.instanceMatrix.needsUpdate=true}
+ // nuages qui dérivent
+ D.rotation.set(0,0,0);
+ cl.forEach((c,k)=>{const l=lay(c.p.y);c.p.addScaledVector(l.d,l.s*.5*dt);if(Math.hypot(c.p.x,c.p.z)>430){c.p.x*=-.97;c.p.z*=-.97}
+  for(let j=0;j<4;j++){D.position.copy(c.p).add(c.o[j]);D.scale.set(c.s[j]*1.3,c.s[j]*.8,c.s[j]);D.updateMatrix();hc.setMatrixAt(k*4+j,D.matrix)}});
+ hc.instanceMatrix.needsUpdate=true;
+ fp.forEach((f,k)=>{D.position.set(f.x+Math.sin(t+k)*1.5,f.y+Math.sin(t*1.7+k)*1.2,f.z);D.scale.setScalar(1+Math.sin(t*5+k)*.2);D.updateMatrix();ff.setMatrixAt(k,D.matrix);fg.setMatrixAt(k,D.matrix)});
+ ff.instanceMatrix.needsUpdate=fg.instanceMatrix.needsUpdate=true;
+ isl.forEach(I=>{if(I.lit){I.cr.rotation.y=t;I.cr.position.y=14+Math.sin(t*2+I.i)}});
+ tb.material.opacity=.25+Math.sin(t*3)*.1;tb.visible=!!M;
+ // HUD
+ if(run){const T=M&&isl[M.to],f=fwd(),r=rgt(),l=lay(P.p.y);
+  $('mis').innerHTML=M?`Colis : <b>${M.it}</b><br>Destination : <b>${T.n}</b> (sol à ${T.top} m)<br>Courant : <span style="color:#${l.c.toString(16).padStart(6,'0')}">● ${l.n}</span>`:'';
+  if(T){const v=new V(T.x-P.p.x,0,T.z-P.p.z);$('ta').style.transform=`rotate(${Math.atan2(v.dot(r),v.dot(f))}rad)`;
+   const dy=T.top-P.p.y;$('ds').textContent=`${Math.round(v.length())} m · ${Math.abs(dy)<3?'à niveau':dy>0?'monte '+Math.round(dy):'descends '+Math.round(-dy)}`}
+  $('wa').style.transform=`rotate(${Math.atan2(l.d.dot(r),l.d.dot(f))}rad)`;
+  $('sc').textContent=`Score ${P.sc} · Îles ${isl.filter(i=>i.lit).length}/${isl.length}`;
+  $('coal').firstChild.style.width=P.coal+'%';$('br').firstChild.style.width=P.br+'%';
+  $('al').textContent=`Altitude ${Math.round(P.p.y)} m${P.eye>0?' · Œil '+Math.ceil(P.eye):''}${P.anc>0?' · Ancre '+Math.ceil(P.anc):''}`;
+  POW.forEach((p,i)=>{const b=$('p'+i);b.classList.toggle('off',P.br<p[1]||P.cd[i]>0);b.firstChild.style.height=(P.cd[i]/p[2]*100)+'%'})}
+ R.render(S,C)}
+frame();
+}
+</script></body></html>
