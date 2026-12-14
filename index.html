@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Les Vents d'Aerith</title>
-<meta name="claude:search" content="Jeu 3D de montgolfière dans un archipel d'îles flottantes avec villes futuristes, villages, habitants, voitures volantes et une station orbitale. On ne contrôle que l'altitude pour attraper des courants de vent colorés, livrer des colis et réparer des machines en panne sur chaque île, avec trois pouvoirs. Style coloré, cycle jour/nuit, musique, jouable au clavier ou au tactile en paysage.">
+<meta name="claude:search" content="Jeu 3D de montgolfière dans un archipel d'îles flottantes avec villes futuristes, villages, habitants, voitures volantes et une station orbitale. On ne contrôle que l'altitude pour attraper des courants de vent colorés, livrer des colis et réparer des machines en panne sur chaque île, avec trois pouvoirs. Style coloré, cycle jour/nuit, musique, jouable au clavier ou au tactile en paysage. Un menu de codes de triche permet de se téléporter entre les îles.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -30,6 +30,12 @@ canvas{display:block}
 .b .k{position:absolute;inset:auto 0 0 0;background:#ffffff35;height:0}
 #burn{position:fixed;right:18px;bottom:16px;width:116px;height:116px;font-size:16px;border-color:#ffb36b;background:radial-gradient(#ff8a3d,#c2401f)}
 #mu{position:fixed;top:10px;right:190px;width:44px;height:44px;font-size:20px}
+#ch{position:fixed;top:10px;right:240px;width:44px;height:44px;font-size:14px}
+#chp{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:5}#chp.on{display:flex}
+#chp .cd{width:min(560px,92vw);max-height:92vh;overflow:auto;padding:16px;font-size:16px}
+#chp form{display:flex;gap:8px;margin:10px 0}#chp input{flex:1;font:16px Fredoka,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid #ffd36b;background:#0b1530;color:#fff;user-select:text;-webkit-user-select:text;touch-action:auto}
+#chp button{font:600 15px Fredoka,sans-serif;padding:10px 14px;border-radius:10px;border:0;background:#ffd36b;color:#5a2a10;cursor:pointer;min-height:44px}
+#chl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}#chl .chip{background:#24386e;color:#fff;font-weight:400}
 #burn.on{transform:scale(.94);box-shadow:0 0 30px #ffa53d}
 #tt{top:150px;left:50%;transform:translateX(-50%);font-size:18px;font-weight:600;opacity:0;transition:opacity .3s;white-space:nowrap}
 #tt.on{opacity:1}
@@ -47,9 +53,11 @@ canvas{display:block}
 <div id="pw" class="h"></div>
 <button id="burn" class="b">Chauffer<small>maintenir</small></button>
 <button id="mu" class="b">♪</button>
+<button id="ch" class="b">TP</button>
+<div id="chp"><div class="cd"><b>Codes de triche</b><form id="chf"><input id="chi" placeholder="Tape un code… (ex. station, tp3, nuit)" autocomplete="off" autocapitalize="off"><button>OK</button></form>Ou touche un code :<div id="chl"></div><button id="chx" type="button">Fermer</button></div></div>
 <div id="go"><h1>Les Vents d'Aerith</h1>
 <p>Tu es le dernier courrier du ciel. Ta montgolfière ne se dirige pas : tu ne contrôles que l'altitude. Chaque couche de ciel a son propre vent coloré. Monte et descends pour attraper le bon courant, pose-toi sur l'île indiquée et livre ton colis.</p>
-<p><b>Chauffer</b> : maintenir (Espace) · <b>Caméra</b> : glisser (← →) · <b>Pouvoirs</b> : 1 Souffle, 2 Œil du ciel, 3 Ancre céleste<br>Les lucioles dorées rechargent charbon et souffle. Les îles rechargent le charbon.<br>Sur chaque île, répare les machines rouges : touche-les 3 fois (ou touche E). Villes futuristes, vergers et une station orbitale t'attendent.</p>
+<p><b>Chauffer</b> : maintenir (Espace) · <b>Caméra</b> : glisser (← →) · <b>Pouvoirs</b> : 1 Souffle, 2 Œil du ciel, 3 Ancre céleste<br>Les lucioles dorées rechargent charbon et souffle. Les îles rechargent le charbon.<br>Sur chaque île, répare les machines rouges : touche-les 3 fois (ou touche E).<br>Codes de triche et téléportation : bouton TP (ou touche T). Villes futuristes, vergers et une station orbitale t'attendent.</p>
 <button id="play">Décoller</button></div>
 <div id="rot">Tourne ton téléphone en paysage</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -326,7 +334,7 @@ POW.forEach((_,i)=>$('p'+i).addEventListener('pointerdown',e=>{e.preventDefault(
 const bb=$('burn'),bon=v=>e=>{e.preventDefault();burn=v;bb.classList.toggle('on',v)};
 bb.addEventListener('pointerdown',bon(true));['pointerup','pointercancel','pointerleave'].forEach(ev=>bb.addEventListener(ev,bon(false)));
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space'){burn=true;bb.classList.add('on');e.preventDefault()}if(e.code=='KeyM')mute();if(e.code=='KeyE'&&P.land){const o=P.land.mach.find(m=>m.hp>0);o&&hit(o)}if(e.key>='1'&&e.key<='3')use(+e.key-1)});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.code=='KeyT'&&run){$('chp').classList.add('on');setTimeout(()=>$('chi').focus(),50);e.preventDefault();return}keys[e.code]=1;if(e.code=='Space'){burn=true;bb.classList.add('on');e.preventDefault()}if(e.code=='KeyM')mute();if(e.code=='KeyE'&&P.land){const o=P.land.mach.find(m=>m.hp>0);o&&hit(o)}if(e.key>='1'&&e.key<='3')use(+e.key-1)});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Space'){burn=false;bb.classList.remove('on')}});
 let drag=null;const cv=R.domElement;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId}});
@@ -370,6 +378,16 @@ function sfx(k){if(!AC)return;const t0=AC.currentTime;
  if(k=='no'){tone(160,t0,.18,'square',.08,SX)}}
 const _cs=new Set();function linC(){S.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(_cs.has(m)||m.isShaderMaterial)continue;_cs.add(m);m.color&&m.color.convertSRGBToLinear();m.emissive&&m.emissive.convertSRGBToLinear()}})}
 function mute(){muted=!muted;$('mu').style.opacity=muted?.4:1;if(MG)MG.gain.setTargetAtTime(muted?0:.8,AC.currentTime,.05)}
+const nrm=c=>c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function tp(I){P.p.set(I.x,I.top,I.z);P.v.set(0,0,0);P.g.set(0,0,0);P.vy=0;P.heat=0;P.land=null;C.position.set(I.x+22,I.top+26,I.z+22);emit(new V(I.x,I.top+10,I.z),140,0xb48cff,20,6)}
+const CODES={};isl.forEach((I,i)=>{CODES[nrm(I.n)]=CODES['tp'+(i+1)]=()=>tp(I)});CODES.station=()=>tp(isl[7]);
+Object.assign(CODES,{charbon:()=>{P.coal=100},souffle:()=>{P.br=100},jour:()=>{dayT=150},coucher:()=>{dayT=290},nuit:()=>{dayT=450}});
+function cheat(c){const fn=CODES[nrm(c)];if(!fn||!run){sfx('no');toast(run?'Code inconnu':'Décolle d\'abord !');return}fn();sfx('eye');toast('Code activé : '+c);$('chp').classList.remove('on')}
+$('chl').innerHTML=[...isl.map(I=>I.n),'charbon','souffle','jour','coucher','nuit'].map(c=>`<button class="chip" type="button">${c}</button>`).join('');
+$('chl').onclick=e=>{if(e.target.classList.contains('chip'))cheat(e.target.textContent)};
+$('chf').onsubmit=e=>{e.preventDefault();cheat($('chi').value);$('chi').value=''};
+$('ch').addEventListener('pointerdown',e=>{e.preventDefault();burn=false;$('chp').classList.add('on');setTimeout(()=>$('chi').focus(),50)});
+$('chx').onclick=()=>$('chp').classList.remove('on');
 $('mu').addEventListener('pointerdown',e=>{e.preventDefault();aInit();mute()});
 // Boucle
 const cA=new THREE.Color(),cB=new THREE.Color(),tmp=new V(),clk=new THREE.Clock();
