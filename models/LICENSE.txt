@@ -1,0 +1,3 @@
+hm.glb / hf.glb : « Universal Base Characters » (version Standard) par Quaternius — https://quaternius.com
+Licence CC0 1.0 Universal (domaine public) — https://creativecommons.org/publicdomain/zero/1.0/
+Textures réduites et regroupées en .glb pour le jeu ; vêtements, cheveux et animations ajoutés par le jeu.
