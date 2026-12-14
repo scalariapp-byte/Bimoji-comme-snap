@@ -699,7 +699,7 @@ function rigPose(R,s){const q=s.q;// lit les pivots low-poly (jambes/bras/tête)
  const h=R.head;h.o.quaternion.copy(h.q0).multiply(QB.setFromAxisAngle(h.ay,s.hd.rotation.y)).multiply(QA.setFromAxisAngle(h.ax,s.hd.rotation.x))}
 function rigAttach(R,q){if(R.q===q)return;rigFree(R);R.q=q;q.rg=R;dress(R,q);R.c.scale.setScalar(q.hs/q.p.scale.x);q.p.add(R.c);for(const o of q.lo)if(o.isMesh)o.visible=false;else o.children.forEach(m=>m.visible=false)}
 function rigFree(R){const q=R.q;if(!q)return;q.p.remove(R.c);for(const o of q.lo)if(o.isMesh)o.visible=true;else o.children.forEach(m=>m.visible=true);q.rg=null;R.q=null}
-new THREE.GLTFLoader().load('models/hm.glb',g=>{RIG.src[0]=g.scene;new THREE.GLTFLoader().load('models/hf.glb',g2=>{RIG.src[1]=g2.scene;
+new THREE.GLTFLoader().load('models/hm.json',g=>{RIG.src[0]=g.scene;new THREE.GLTFLoader().load('models/hf.json',g2=>{RIG.src[1]=g2.scene;
  for(let i=0;i<14;i++)RIG.pool.push(rigMake(i&1));
  const hr=rigMake(0);RIG.heroQ={c:0,sk:0xf1c27d,lc:0,hc:0x5a3a20,hs:1,p:HL.g,lo:HL.lo,hd:HL.hd,l1:HL.l1,l2:HL.l2,a1:HL.a1,a2:HL.a2};RIG.hero=hr;
  HL.g.add(hr.c);hr.q=RIG.heroQ;dress(hr,RIG.heroQ);hr.c.scale.setScalar(1.25);HL.lo.forEach(m=>m.visible=false);HL.sc.position.y=1.9;HL.sc.scale.setScalar(.75);HL.tail.position.y=1.82;HL.tail.position.z=-.22})},undefined,e=>console.warn('modèles',e))
