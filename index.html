@@ -69,7 +69,7 @@ body.walk #joy{display:block}body.walk #wb{display:flex}body.walk #burn,body.wal
 <div id="tt" class="h"></div>
 <div id="pw" class="h"></div>
 <button id="burn" class="b">Chauffer<small>maintenir</small></button>
-<div id="mnp"><div class="cd"><b>Menu</b><div class="mg"><button id="sh" type="button">Atelier</button><button id="mp" type="button">Carte</button><button id="ch" type="button">Codes / TP</button><button id="vw" type="button">Vue 1re personne</button><button id="mu" type="button">Son : oui</button></div><button id="mnx" type="button">Fermer</button></div></div>
+<div id="mnp"><div class="cd"><b>Menu</b><div class="mg"><button id="sh" type="button">Atelier</button><button id="mp" type="button">Carte</button><button id="ch" type="button">Codes / TP</button><button id="vw" type="button">Vue 1re personne</button><button id="mu" type="button">Son : oui</button><button id="gq" type="button">Graphismes : ULTRA</button></div><button id="mnx" type="button">Fermer</button></div></div>
 <div id="shp"><div class="cd"><b>Atelier</b> · <span id="shc"></span> pièces<div id="shl"></div><button id="shx" type="button">Fermer</button></div></div>
 <div id="chp"><div class="cd"><b>Codes de triche</b><form id="chf"><input id="chi" placeholder="Tape un code… (ex. station, tp3, nuit)" autocomplete="off" autocapitalize="off"><button>OK</button></form>Ou touche un code :<div id="chl"></div><button id="chx" type="button">Fermer</button></div></div>
 <button id="hel" class="b">Hélice<small>maintenir</small></button>
@@ -94,7 +94,7 @@ body.walk #joy{display:block}body.walk #wb{display:flex}body.walk #burn,body.wal
 {
 const $=id=>document.getElementById(id),V=THREE.Vector3,TAU=Math.PI*2;
 const R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,(navigator.hardwareConcurrency||4)<=4?1.5:2));R.setSize(innerWidth,innerHeight);
+var GQU=localStorage.getItem('gq')!=='auto';R.setPixelRatio(Math.min(devicePixelRatio,GQU||(navigator.hardwareConcurrency||4)>4?2:1.5));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=true;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.55;R.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(R.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
@@ -104,9 +104,10 @@ const PP={on:true,rt:null},PQ=new THREE.Scene(),PCm=new THREE.OrthographicCamera
 const PVS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
  PBr=new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:PVS,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){vec3 c=texture2D(t,u).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.68,.98,l),1.);}',depthTest:false,depthWrite:false}),
  PBl=new THREE.ShaderMaterial({uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:PVS,fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 u;void main(){vec3 c=texture2D(t,u).rgb*.2270;c+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.3162;c+=(texture2D(t,u+d*3.231).rgb+texture2D(t,u-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',depthTest:false,depthWrite:false}),
- PCo=new THREE.ShaderMaterial({uniforms:{t:{value:null},b:{value:null},b2:{value:null},k:{value:.55}},vertexShader:PVS,fragmentShader:'uniform sampler2D t,b,b2;uniform float k;varying vec2 u;void main(){vec3 c=texture2D(t,u).rgb;vec3 g=texture2D(b,u).rgb*.6+texture2D(b2,u).rgb*.8;c=1.-(1.-c)*(1.-g*k);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.16);c=(c-.5)*1.07+.5;c*=vec3(1.035,1.005,.955);vec2 d=u-.5;c*=1.-dot(d,d)*.5;gl_FragColor=vec4(clamp(c,0.,1.),1.);}',depthTest:false,depthWrite:false});
+ PRy=new THREE.ShaderMaterial({uniforms:{t:{value:null},sp:{value:new THREE.Vector2()},w:{value:0},as:{value:1}},vertexShader:PVS,fragmentShader:'uniform sampler2D t;uniform vec2 sp;uniform float w,as;varying vec2 u;void main(){vec2 d=(u-sp)/28.;vec2 p=u;vec3 s=vec3(0.);float f=1.;for(int i=0;i<28;i++){p-=d;s+=texture2D(t,clamp(p,0.,1.)).rgb*f;f*=.94;}vec2 q=(u-sp)*vec2(as,1.);gl_FragColor=vec4(s*.09*w*max(0.,1.-length(q)*.85),1.);}',depthTest:false,depthWrite:false}),
+ PCo=new THREE.ShaderMaterial({uniforms:{t:{value:null},b:{value:null},b2:{value:null},r:{value:null},px:{value:new THREE.Vector2()},sh:{value:.45},k:{value:.55}},vertexShader:PVS,fragmentShader:'uniform sampler2D t,b,b2,r;uniform vec2 px;uniform float k,sh;varying vec2 u;void main(){vec3 c=texture2D(t,u).rgb;vec3 nb=texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb;c=clamp(c+(c-nb*.25)*sh,0.,1.);c+=texture2D(r,u).rgb*vec3(1.,.9,.72);vec3 g=texture2D(b,u).rgb*.6+texture2D(b2,u).rgb*.8;c=1.-(1.-c)*(1.-g*k);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.16);c=(c-.5)*1.07+.5;c*=vec3(1.035,1.005,.955);vec2 d=u-.5;c*=1.-dot(d,d)*.5;gl_FragColor=vec4(clamp(c,0.,1.),1.);}',depthTest:false,depthWrite:false});
 function ppSize(){if(!PP.rt)return;const w=Math.max(2,innerWidth*R.getPixelRatio()|0),h=Math.max(2,innerHeight*R.getPixelRatio()|0);PP.rt.setSize(w,h);PP.a.setSize(w>>2,h>>2);PP.b.setSize(w>>2,h>>2);PP.c.setSize(w>>3,h>>3);PP.e.setSize(w>>3,h>>3)}
-function ppPass(m,dst){PMh.material=m;R.setRenderTarget(dst);R.render(PQ,PCm)}
+const PPV=new THREE.Vector3();function ppPass(m,dst){PMh.material=m;R.setRenderTarget(dst);R.render(PQ,PCm)}
 function ppR(){if(!PP.on){R.setRenderTarget(null);R.render(S,C);return}
  if(!PP.rt){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat};try{PP.rt=R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(2,2,o):new THREE.WebGLRenderTarget(2,2,o);if(PP.rt.samples!==undefined)PP.rt.samples=4}catch(e){PP.on=false;return(ppR())}
   PP.rt.texture.encoding=THREE.sRGBEncoding;PP.a=new THREE.WebGLRenderTarget(2,2,o);PP.b=new THREE.WebGLRenderTarget(2,2,o);PP.c=new THREE.WebGLRenderTarget(2,2,o);PP.e=new THREE.WebGLRenderTarget(2,2,o);ppSize()}
@@ -114,8 +115,8 @@ function ppR(){if(!PP.on){R.setRenderTarget(null);R.render(S,C);return}
  PBr.uniforms.t.value=PP.rt.texture;ppPass(PBr,PP.a);
  const bl=(src,dst,x,y)=>{PBl.uniforms.t.value=src.texture;PBl.uniforms.d.value.set(x/src.width,y/src.height);ppPass(PBl,dst)};
  bl(PP.a,PP.b,1,0);bl(PP.b,PP.a,0,1);bl(PP.a,PP.c,1,0);bl(PP.c,PP.e,0,1);bl(PP.e,PP.c,2,0);bl(PP.c,PP.e,0,2);
- PCo.uniforms.t.value=PP.rt.texture;PCo.uniforms.b.value=PP.a.texture;PCo.uniforms.b2.value=PP.e.texture;ppPass(PCo,null)}
-const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.9},o));
+ {const sd=sU.sd.value,v=PPV.copy(C.position).addScaledVector(sd,1000).project(C),ok=v.z<1&&sd.y>-.02;PRy.uniforms.w.value=ok?Math.min(1,(sd.y+.02)*4)*Math.max(0,1.4-Math.max(Math.abs(v.x),Math.abs(v.y))*.55)*(GQU?1.25:.8):0;PRy.uniforms.sp.value.set(v.x*.5+.5,v.y*.5+.5);PRy.uniforms.as.value=C.aspect;PRy.uniforms.t.value=PP.a.texture;ppPass(PRy,PP.b)}PCo.uniforms.t.value=PP.rt.texture;PCo.uniforms.b.value=PP.a.texture;PCo.uniforms.b2.value=PP.e.texture;PCo.uniforms.r.value=PP.b.texture;PCo.uniforms.px.value.set(1/PP.rt.width,1/PP.rt.height);PCo.uniforms.sh.value=GQU?.5:.25;ppPass(PCo,null)}
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:!GQU,roughness:.9},o));
 const bas=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o));
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const D=new THREE.Object3D();
@@ -783,17 +784,28 @@ $('chl').onclick=e=>{if(e.target.classList.contains('chip'))cheat(e.target.textC
 $('chf').onsubmit=e=>{e.preventDefault();cheat($('chi').value);$('chi').value=''};
 $('ch').addEventListener('pointerdown',e=>{e.preventDefault();burn=false;$('chp').classList.add('on');setTimeout(()=>$('chi').focus(),50)});
 $('chx').onclick=()=>$('chp').classList.remove('on');
-$('mu').addEventListener('pointerdown',e=>{e.preventDefault();aInit();mute()});
+$('mu').addEventListener('pointerdown',e=>{e.preventDefault();aInit();mute()});const gqL=()=>$('gq').textContent='Graphismes : '+(GQU?'ULTRA':'Auto (fluide)');gqL();$('gq').addEventListener('pointerdown',e=>{e.preventDefault();GQU=!GQU;localStorage.setItem('gq',GQU?'ultra':'auto');gqL();AQ.mx=Math.min(devicePixelRatio,GQU||(navigator.hardwareConcurrency||4)>4?2:1.5);AQ.pr=AQ.mx;R.setPixelRatio(AQ.mx);R.setSize(innerWidth,innerHeight);if(GQU)PP.on=true;ppSize();toast(GQU?'Graphismes ULTRA : tout au maximum':'Graphismes auto : le jeu baisse la qualité s\'il rame')});
 // Boucle
 const cA=new THREE.Color(),cB=new THREE.Color(),tmp=new V(),clk=new THREE.Clock();
 const DT=new THREE.Color(0x2b6fd8),DB=new THREE.Color(0xcfe3f6),NT=new THREE.Color(0x0a1030),NB=new THREE.Color(0x2b2a5e),SS=new THREE.Color(0xff8a5c);
+// v2.1 : herbe dense en vrais brins autour du joueur (mode ULTRA)
+const FG=(()=>{const N=5200,m=new THREE.InstancedMesh(bladeGeo(7,.2,.55,lc3(.2,.42,.12),lc3(.6,.82,.3),77),swayM({}),N);m.frustumCulled=false;m.receiveShadow=true;m.visible=false;m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;return{m,N,cx:1e9,cz:1e9,I:null}})();
+const FGM=new THREE.Matrix4(),FGQ=new THREE.Quaternion(),FGS=new V(),FGP=new V(),FGY=new V(0,1,0),FGC=new THREE.Color();
+function fgH(a,b){const h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)}
+function fgUpd(){const ref=W.on?W.p:P.p,I=W.on?W.isl:P.land;if(!GQU||!I||I===GI||I.hf||!I.oc||'vsp'.includes(I.ty)||!I.g.visible||ref.y>I.g.position.y+30){FG.m.visible=false;return}FG.m.visible=true;
+ const gp=I.g.position,rx=ref.x-gp.x,rz=ref.z-gp.z;if(I===FG.I&&Math.hypot(rx-FG.cx,rz-FG.cz)<5)return;if(FG.m.parent!==I.g)I.g.add(FG.m);FG.I=I;FG.cx=rx;FG.cz=rz;
+ const c=.6,R2=24,i0=Math.floor((rx-R2)/c),i1=Math.ceil((rx+R2)/c),j0=Math.floor((rz-R2)/c),j1=Math.ceil((rz+R2)/c);let n=0;
+ for(let i=i0;i<=i1&&n<FG.N;i++)for(let j=j0;j<=j1&&n<FG.N;j++){const x=(i+fgH(i,j))*c,z=(j+fgH(j,i+.5))*c,d=Math.hypot(x-rx,z-rz);if(d>R2||Math.hypot(x,z)>I.r*.95)continue;let ok=true;
+  for(let k=0;k<I.oc.length;k++){const o=I.oc[k],e=o[2]+.35;if(Math.abs(o[0]-x)<e&&Math.hypot(o[0]-x,o[1]-z)<e){ok=false;break}}if(!ok)continue;
+  const h=fgH(i+.3,j+.7),s=(.75+h*.5)*Math.min(1,(R2-d)/6+.3);FGQ.setFromAxisAngle(FGY,h*TAU);FGM.compose(FGP.set(x,0,z),FGQ,FGS.set(s*1.7,s*(.8+h*.5),s*1.7));FG.m.setMatrixAt(n,FGM);const v=.8+fgH(j+.1,i+.9)*.35;FG.m.setColorAt(n,FGC.setRGB(v*1.04,v,v*.88));n++}
+ FG.m.count=n;FG.m.instanceMatrix.needsUpdate=true;FG.m.instanceColor.needsUpdate=true}
 // v1.9 : résolution adaptative (anti-lag)
 const AQ={a:1/60,n:0,pr:R.getPixelRatio(),mx:R.getPixelRatio(),sh:0};
-function adapt(r){if(r>.5)return;AQ.a+=(r-AQ.a)*.05;if(++AQ.n<90)return;AQ.n=0;let p=AQ.pr;if(AQ.a>1/38&&p>.75)p=Math.max(.75,p-.25);else if(AQ.a<1/56&&p<AQ.mx)p=Math.min(AQ.mx,p+.25);
- if(AQ.a>1/34&&PP.on&&p<=1){PP.on=false;AQ.n=-60;return}
- if(AQ.a>1/30&&p<=.75&&!AQ.sh){AQ.sh=1;L.shadow.mapSize.set(1024,1024);if(L.shadow.map){L.shadow.map.dispose();L.shadow.map=null}}
+function adapt(r){if(r>.5)return;AQ.a+=(r-AQ.a)*.05;if(++AQ.n<90)return;AQ.n=0;let p=AQ.pr;const fl=GQU?Math.min(1.25,AQ.mx):.75;if(AQ.a>1/38&&p>fl)p=Math.max(fl,p-.25);else if(AQ.a<1/56&&p<AQ.mx)p=Math.min(AQ.mx,p+.25);
+ if(!GQU&&AQ.a>1/34&&PP.on&&p<=1){PP.on=false;AQ.n=-60;return}
+ if(!GQU&&AQ.a>1/30&&p<=.75&&!AQ.sh){AQ.sh=1;L.shadow.mapSize.set(1024,1024);if(L.shadow.map){L.shadow.map.dispose();L.shadow.map=null}}
  if(p!==AQ.pr){AQ.pr=p;R.setPixelRatio(p);R.setSize(innerWidth,innerHeight);ppSize()}}
-function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.min(.05,rdt);adapt(rdt);{const ci=W.on&&W.isl&&W.isl!==GI&&W.isl.g.visible&&Math.hypot(C.position.x-W.isl.x,C.position.z-W.isl.z)<W.isl.r-25&&C.position.y>W.isl.top-6;GG.visible=!ci;if(PRI&&PRI.chk&&PRI.g.visible)for(const c of PRI.chk)c[0].visible=Math.abs(PRI.x+c[1]-C.position.x)+Math.abs(PRI.z+c[2]-C.position.z)<c[3]*1.35}t+=dt;dayT+=dt;
+function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.min(.05,rdt);adapt(rdt);fgUpd();{const ci=W.on&&W.isl&&W.isl!==GI&&W.isl.g.visible&&Math.hypot(C.position.x-W.isl.x,C.position.z-W.isl.z)<W.isl.r-25&&C.position.y>W.isl.top-6;GG.visible=!ci;if(PRI&&PRI.chk&&PRI.g.visible)for(const c of PRI.chk)c[0].visible=Math.abs(PRI.x+c[1]-C.position.x)+Math.abs(PRI.z+c[2]-C.position.z)<c[3]*1.35}t+=dt;dayT+=dt;
  // jour / nuit
  const ph=dayT/600*TAU,sy=Math.sin(ph),day=THREE.MathUtils.smoothstep(sy,-.35,.15),dusk=Math.max(0,1-Math.abs(sy)*3.5);
  const sd=new V(Math.cos(ph)*.7,sy,.45).normalize();
@@ -1012,7 +1024,7 @@ function rigPose(R,s){const q=s.q;// lit les pivots low-poly (jambes/bras/tête)
  const h=R.head;h.o.quaternion.copy(h.q0).multiply(QB.setFromAxisAngle(h.ay,s.hd.rotation.y)).multiply(QA.setFromAxisAngle(h.ax,s.hd.rotation.x))}
 function rigAttach(R,q){if(R.q===q)return;rigFree(R);R.q=q;q.rg=R;dress(R,q);R.c.scale.setScalar(q.hs/q.p.scale.x);q.p.add(R.c);for(const o of q.lo)if(o.isMesh)o.visible=false;else o.children.forEach(m=>m.visible=false)}
 function rigFree(R){const q=R.q;if(!q)return;q.p.remove(R.c);for(const o of q.lo)if(o.isMesh)o.visible=true;else o.children.forEach(m=>m.visible=true);q.rg=null;R.q=null}
-GLL().load('models/hm.json',g=>{RIG.src[0]=g.scene;GLL().load('models/hf.json',g2=>{RIG.src[1]=g2.scene;GLL().load('models/ual.json',u=>{
+GLL().load('models/hm.json',g=>{RIG.src[0]=smoothS(g.scene);GLL().load('models/hf.json',g2=>{RIG.src[1]=smoothS(g2.scene);GLL().load('models/ual.json',u=>{
  const pel=[];g.scene.traverse(o=>{if(o.name=='pelvis')pel.push(o)});const pv=pel[0]?pel[0].position.length():1;RIG.clips={};let ratio=0;
  for(const c of u.animations){c.tracks=c.tracks.filter(tk=>!/(index|middle|pinky|ring|thumb)_/.test(tk.name)&&!/\.scale$/.test(tk.name)&&(!/\.position$/.test(tk.name)||/^pelvis\./.test(tk.name)));
   const tp=c.tracks.find(tk=>tk.name=='pelvis.position');if(tp){if(!ratio)ratio=pv/Math.hypot(tp.values[0],tp.values[1],tp.values[2]);for(let q=0;q<tp.values.length;q++)tp.values[q]*=ratio}RIG.clips[c.name]=c}RIG.ual=true;rigBuild()},undefined,()=>rigBuild())})},undefined,e=>console.warn('modèles',e));
@@ -1177,8 +1189,9 @@ function mkSacks(L){const I=L.I;for(let k=0;k<L.need;k++){let x=0,z=0;for(let tr
 function pickSack(k){const L=P.lost;if(!L||k.got)return;k.got=true;k.g.visible=false;L.got++;sfx('fly');emit(tmp2.copy(k.wp).setY(k.wp.y+1),40,0xffd36b,6,4);W.fx=1;
  if(L.got>=L.need){P.coal=100;P.lost=null;P.up=30;const c=gain(150,150);sfx('win');toast(`Charbon retrouvé ! +${c} pièces. Remonte à bord : un courant ascendant va t'aider`);L.sk.forEach(s=>s.g.parent&&s.g.parent.remove(s.g))}else toast(`Sac de charbon ${L.got}/${L.need}`)}
 // ---- animaux (Quaternius, CC0)
+function smoothS(r){r.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,p=g.attributes.position,n=g.attributes.normal;if(!n||g.userData.sm)return;g.userData.sm=1;const M=new Map(),k=i=>Math.round(p.getX(i)*500)+','+Math.round(p.getY(i)*500)+','+Math.round(p.getZ(i)*500);for(let i=0;i<p.count;i++){const q=k(i);let a=M.get(q);if(!a)M.set(q,a=[0,0,0]);a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i)}const F=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=M.get(k(i)),l=Math.hypot(a[0],a[1],a[2])||1;F[i*3]=a[0]/l;F[i*3+1]=a[1]/l;F[i*3+2]=a[2]/l}g.setAttribute('normal',new THREE.BufferAttribute(F,3));for(const m of [].concat(o.material))if(m.flatShading){m.flatShading=false;m.needsUpdate=true}});return r}
 const ANM=[],ASC={Deer:.42,Horse:.4,Cow:.36,Fox:.21,Alpaca:.34,ShibaInu:.19},ASP={Deer:1.2,Horse:1.4,Cow:.7,Fox:1.3,Alpaca:.8,ShibaInu:1.3};
-for(const k of Object.keys(ASC))GLL().load('models/an_'+k+'.json',g=>{const src=g.scene,clips={};g.animations.forEach(c=>clips[c.name]=c);
+for(const k of Object.keys(ASC))GLL().load('models/an_'+k+'.json',g=>{const src=smoothS(g.scene),clips={};g.animations.forEach(c=>clips[c.name]=c);
  for(const I of [...isl,GI])for(const a of I.ani)if(a[2]==k){const m=THREE.SkeletonUtils.clone(src);m.scale.setScalar(ASC[k]*(.9+Math.random()*.2));m.position.set(a[0],I.hf?I.hf(a[0],a[1]):0,a[1]);m.rotation.y=Math.random()*TAU;
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});I.g.add(m);ANM.push({m,I,k,cx:a[0],cz:a[1],R:I===GI?60:Math.min(I.r*.6,50),tx:a[0],tz:a[1],st:Math.random()*5,mx:new THREE.AnimationMixer(m),clips,A:{},cur:null})}},undefined,()=>{});
 function aPlay(a,n,ts){let x=a.A[n];if(!x){const c=a.clips[n];if(!c)return;x=a.A[n]=a.mx.clipAction(c)}x.timeScale=ts;if(a.cur!==n){x.reset().fadeIn(.3).play();if(a.A[a.cur])a.A[a.cur].fadeOut(.3);a.cur=n}}
