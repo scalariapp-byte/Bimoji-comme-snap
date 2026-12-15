@@ -18,6 +18,7 @@ swap('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'vendo
 swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js', 'vendor/Sky.js');
 swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', 'vendor/GLTFLoader.js');
 swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js', 'vendor/SkeletonUtils.js');
+swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js', 'vendor/meshopt_decoder.js');
 html = html.replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link href="vendor/fonts/fredoka.css" rel="stylesheet">');
 if (/https?:\/\/(cdn|fonts)/.test(html)) fail('il reste une ressource en ligne');
 
@@ -25,6 +26,8 @@ fs.copyFileSync(nm('three/build/three.min.js'), path.join(www, 'vendor', 'three.
 fs.copyFileSync(nm('three/examples/js/objects/Sky.js'), path.join(www, 'vendor', 'Sky.js'));
 fs.copyFileSync(nm('three/examples/js/loaders/GLTFLoader.js'), path.join(www, 'vendor', 'GLTFLoader.js'));
 fs.copyFileSync(nm('three/examples/js/utils/SkeletonUtils.js'), path.join(www, 'vendor', 'SkeletonUtils.js'));
+fs.copyFileSync(nm('three/examples/js/libs/meshopt_decoder.js'), path.join(www, 'vendor', 'meshopt_decoder.js'));
+fs.cpSync(path.join(root, 'lib'), path.join(www, 'lib'), { recursive: true });
 fs.cpSync(path.join(root, 'models'), path.join(www, 'models'), { recursive: true });
 let css = '';
 for (const w of [400, 600, 700]) {
