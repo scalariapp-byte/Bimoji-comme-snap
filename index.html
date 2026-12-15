@@ -560,7 +560,7 @@ const isl=ISL.map(([n,x,z,top,r,ty],i)=>{
 const tb=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,420,10,1,true),bas(0x7fe8ff,{transparent:true,opacity:.35,depthWrite:false}));S.add(tb);
 for(const q of PPL)q.I=isl.find(I=>I.g===q.p.parent);
 // ---- v1.9 : fusion des décors statiques (moins d'appels de dessin = pas de lag)
-let KEEP=null;const FRU=new THREE.Frustum(),FRM4=new THREE.Matrix4(),FSP=new THREE.Sphere(),FSV=new V();
+let KEEP=null;const inV=(x,y,z,r)=>FRU.intersectsSphere(FSP.set(FSV.set(x,y,z),r));const FRU=new THREE.Frustum(),FRM4=new THREE.Matrix4(),FSP=new THREE.Sphere(),FSV=new V();
 function fixIB(root){const M=new THREE.Matrix4(),v=new V(),bx=new THREE.Box3();root.traverse(m=>{if(!m.isInstancedMesh||!m.frustumCulled||m.userData.ib)return;const q=m.geometry;if(!q.boundingSphere)q.computeBoundingSphere();const bs=q.boundingSphere;bx.makeEmpty();for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);v.copy(bs.center).applyMatrix4(M);const sc=M.getMaxScaleOnAxis()*bs.radius;bx.expandByPoint(v.clone().addScalar(sc));bx.expandByPoint(v.addScalar(-sc))}if(bx.isEmpty())return;const g2=new THREE.BufferGeometry();g2.index=q.index;g2.attributes=q.attributes;g2.groups=q.groups;g2.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());g2.boundingBox=bx.clone();m.geometry=g2;m.userData.ib=1})}function mKey(m){const a=m.material;if(TM.includes(a))return a.uuid;return [a.type,a.color&&a.color.getHex(),a.emissive&&a.emissive.getHex(),a.emissiveIntensity,a.roughness,a.metalness,a.map&&a.map.uuid,a.emissiveMap&&a.emissiveMap.uuid,a.flatShading,a.vertexColors,a.side,a.envMapIntensity,a.opacity,m.castShadow,m.receiveShadow].join('|')}
 function bake(g,keep){g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),B={},rm=[],M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),v=new V();
  const ok=m=>{if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||Array.isArray(m.material)||m.renderOrder||m.userData.noHF||m.userData.k)return false;const a=m.material;if(!(a.isMeshStandardMaterial||a.isMeshBasicMaterial||a.isMeshLambertMaterial||a.isMeshPhongMaterial)||a.transparent||a.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return false;for(let o=m;o&&o!==g;o=o.parent)if(!o.visible||keep.has(o)||o.userData.k)return false;return !!m.geometry.attributes.position};
@@ -898,7 +898,7 @@ function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.m
  pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
  birdUpd();aniUpd(dt);navUpd();steamUpd(dt);hxUpd(dt);GT.value=t;WTU.t.value=t;WTU.sun.value.copy(sU.sd.value);WTU.fc.value.copy(S.fog.color).convertLinearToSRGB();WTU.fn.value=S.fog.near;WTU.ff.value=S.fog.far;
  wt.offset.y+=dt*1.6;sU.sd.value.copy(sd);
- for(const q of PPL){const p=q.p.position,o=q.p.parent.position,bx=P.p.x-o.x-p.x,bz=P.p.z-o.z-p.z,bd=Math.hypot(bx,bz);if(bd>250)continue;
+ for(const q of PPL){const p=q.p.position,o=q.p.parent.position,bx=P.p.x-o.x-p.x,bz=P.p.z-o.z-p.z,bd=Math.hypot(bx,bz);{const e=q.p.matrixWorld.elements,v=q.p.parent.visible&&inV(e[12],e[13]+1,e[14],2.5);q.p.visible=v;if(!v)continue}if(bd>250&&Math.abs(C.position.x-o.x-p.x)+Math.abs(C.position.z-o.z-p.z)>250)continue;
   const near=bd<30&&P.p.y-o.y<30&&P.p.y-o.y>-5;if(!near)q.w=0;let sw=0;q.a1.rotation.z=q.a2.rotation.z=0;p.y=q.hy||0;q.hd.rotation.x=0;
   if(q.ch>0){q.an='Dance';q.ch-=dt;p.y=Math.abs(Math.sin(t*8+q.ph))*.7;q.a1.rotation.z=-2.7+Math.sin(t*12)*.2;q.a2.rotation.z=2.7-Math.sin(t*12)*.2;q.p.rotation.y+=dt*2}
   else if(near&&(q.w<4||q.npc&&!q.I.done)){q.an='Talk';q.w+=dt;q.p.rotation.y=Math.atan2(bx,bz);q.a2.rotation.z=2.5+Math.sin(t*11+q.ph)*.45;q.hd.rotation.x=-.25}
@@ -1036,11 +1036,11 @@ function rigBuild(){
   const hd2=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.1,6),lin(std(0x8b5a2b))),bl=new THREE.Mesh(new THREE.BoxGeometry(.22,.02,.28),lin(std(0x9aa3ad,{metalness:.8,roughness:.3})));hd2.rotation.x=Math.PI/2;bl.position.z=.65;sv.add(hd2,bl);sv.visible=false;hb.add(sv);hr.shv=sv}}
 function rigUpd(dt){if(!RIG.pool.length)return;HL.bd.visible=false;
  if((RIG.tick-=dt)<0){RIG.tick=.5;const cp=C.position,cand=[];
-  for(const q of PPL){if(!q.p.parent.visible||!q.p.visible)continue;q.p.getWorldPosition(tmp2);const d=tmp2.distanceToSquared(cp);if(d<110*110)cand.push([d,q])}
+  for(const q of PPL){if(!q.p.parent.visible)continue;q.p.getWorldPosition(tmp2);const d=tmp2.distanceToSquared(cp);if(d<110*110)cand.push([d,q])}
   cand.sort((a,b)=>a[0]-b[0]);const want=new Set(cand.slice(0,RIG.pool.length).map(c=>c[1]));
   for(const R of RIG.pool)if(R.q&&!want.has(R.q))rigFree(R);
   for(const q of want)if(!q.rg){const R=RIG.pool.find(R=>!R.q&&R.gi==(q.fe?1:0))||RIG.pool.find(R=>!R.q);if(R)rigAttach(R,q)}}
- for(const R of RIG.pool)if(R.q){if(R.mx){rPlay(R,R.q.an||'Idle',R.q.an=='Walk'?R.q.sp/1.3:1);R.mx.update(dt);R.q.p.position.y=0}else rigPose(R,R.q)}
+ for(const R of RIG.pool)if(R.q&&R.q.p.visible){if(R.mx){rPlay(R,R.q.an||'Idle',R.q.an=='Walk'?R.q.sp/1.3:1);R.mx.update(dt);R.q.p.position.y=0}else rigPose(R,R.q)}
  const HR=RIG.hero;if(HR){if(HR.mx){rPlay(HR,RIG.ha||'Idle',RIG.hts||1);HR.mx.update(dt)}else rigPose(HR,RIG.heroQ);if(HR.shv)HR.shv.visible=!!W.fill}}
 const W={on:false,p:new V(),vy:0,yaw:0,gr:false,run:false,jq:0,isl:null,pv:null};let helOn=false,JX=0,JY=0,CX=null,actL=null,actHeld=false,FPV=false,lp=0;
 function updVis(){prop.visible=SV.up.hel>0;crates.visible=SV.up.cal>=3;flags.visible=SV.up.voi>=3}
@@ -1197,7 +1197,7 @@ for(const k of Object.keys(ASC))GLL().load('models/an_'+k+'.json',g=>{const src=
 function aPlay(a,n,ts){let x=a.A[n];if(!x){const c=a.clips[n];if(!c)return;x=a.A[n]=a.mx.clipAction(c)}x.timeScale=ts;if(a.cur!==n){x.reset().fadeIn(.3).play();if(a.A[a.cur])a.A[a.cur].fadeOut(.3);a.cur=n}}
 function aniUpd(dt){const cp=C.position,pl=W.on?W.p:null;
  for(const a of ANM){const g=a.I.g;if(!g.visible)continue;const p=a.m.position,wx=g.position.x+p.x,wz=g.position.z+p.z,wy=g.position.y,d=Math.hypot(wx-cp.x,wz-cp.z)+Math.abs(wy-cp.y)*.5;
-  if(d>200){a.m.visible=false;continue}a.m.visible=true;let sp=0,mode='Idle';
+  if(d>200||!inV(wx,wy+1,wz,4.5)){a.m.visible=false;continue}a.m.visible=true;let sp=0,mode='Idle';
   if(pl&&Math.abs(pl.y-wy)<4){const px=pl.x-g.position.x,pz=pl.z-g.position.z,pd=Math.hypot(px-p.x,pz-p.z)||1;
    if(pd<8&&(a.k=='Deer'||a.k=='Fox'||a.k=='Horse')){a.pa=null;a.tx=p.x-(px-p.x)/pd*16;a.tz=p.z-(pz-p.z)/pd*16;a.fl=2.5;a.st=0}
    else if(a.k=='ShibaInu'&&pd<30&&pd>3){a.pa=null;a.tx=px;a.tz=pz;a.st=0;a.fol=pd>7}}
