@@ -794,18 +794,18 @@ const FGM=new THREE.Matrix4(),FGQ=new THREE.Quaternion(),FGS=new V(),FGP=new V()
 function fgH(a,b){const h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)}
 function fgUpd(){const ref=W.on?W.p:P.p,I=W.on?W.isl:P.land;if(!GQU||!I||I===GI||I.hf||!I.oc||'vsp'.includes(I.ty)||!I.g.visible||ref.y>I.g.position.y+30){FG.m.visible=false;return}FG.m.visible=true;
  const gp=I.g.position,rx=ref.x-gp.x,rz=ref.z-gp.z;if(I===FG.I&&Math.hypot(rx-FG.cx,rz-FG.cz)<5)return;if(FG.m.parent!==I.g)I.g.add(FG.m);FG.I=I;FG.cx=rx;FG.cz=rz;
- const c=.6,R2=24,i0=Math.floor((rx-R2)/c),i1=Math.ceil((rx+R2)/c),j0=Math.floor((rz-R2)/c),j1=Math.ceil((rz+R2)/c);let n=0;
+ const c=AQ.lg?.75:.6,R2=AQ.lg?15:24,i0=Math.floor((rx-R2)/c),i1=Math.ceil((rx+R2)/c),j0=Math.floor((rz-R2)/c),j1=Math.ceil((rz+R2)/c);let n=0;
  for(let i=i0;i<=i1&&n<FG.N;i++)for(let j=j0;j<=j1&&n<FG.N;j++){const x=(i+fgH(i,j))*c,z=(j+fgH(j,i+.5))*c,d=Math.hypot(x-rx,z-rz);if(d>R2||Math.hypot(x,z)>I.r*.95)continue;let ok=true;
   for(let k=0;k<I.oc.length;k++){const o=I.oc[k],e=o[2]+.35;if(Math.abs(o[0]-x)<e&&Math.hypot(o[0]-x,o[1]-z)<e){ok=false;break}}if(!ok)continue;
   const h=fgH(i+.3,j+.7),s=(.75+h*.5)*Math.min(1,(R2-d)/6+.3);FGQ.setFromAxisAngle(FGY,h*TAU);FGM.compose(FGP.set(x,0,z),FGQ,FGS.set(s*1.7,s*(.8+h*.5),s*1.7));FG.m.setMatrixAt(n,FGM);const v=.8+fgH(j+.1,i+.9)*.35;FG.m.setColorAt(n,FGC.setRGB(v*1.04,v,v*.88));n++}
  FG.m.count=n;FG.m.instanceMatrix.needsUpdate=true;FG.m.instanceColor.needsUpdate=true}
 // v1.9 : résolution adaptative (anti-lag)
 const AQ={a:1/60,n:0,pr:R.getPixelRatio(),mx:R.getPixelRatio(),sh:0};
-function adapt(r){if(r>.5)return;AQ.a+=(r-AQ.a)*.05;if(++AQ.n<90)return;AQ.n=0;let p=AQ.pr;const fl=GQU?Math.min(1.25,AQ.mx):.75;if(AQ.a>1/38&&p>fl)p=Math.max(fl,p-.25);else if(AQ.a<1/56&&p<AQ.mx)p=Math.min(AQ.mx,p+.25);
+function adapt(r){if(r>.5)return;AQ.a+=(r-AQ.a)*.05;if(++AQ.n<90)return;AQ.n=0;let p=AQ.pr;const fl=GQU?Math.min(1,AQ.mx):.75;if(GQU&&AQ.a>1/26&&p<=fl&&!AQ.lg){AQ.lg=1;FG.I=null}if(AQ.a>1/38&&p>fl)p=Math.max(fl,p-.25);else if(AQ.a<1/56&&p<AQ.mx)p=Math.min(AQ.mx,p+.25);
  if(!GQU&&AQ.a>1/34&&PP.on&&p<=1){PP.on=false;AQ.n=-60;return}
  if(!GQU&&AQ.a>1/30&&p<=.75&&!AQ.sh){AQ.sh=1;L.shadow.mapSize.set(1024,1024);if(L.shadow.map){L.shadow.map.dispose();L.shadow.map=null}}
  if(p!==AQ.pr){AQ.pr=p;R.setPixelRatio(p);R.setSize(innerWidth,innerHeight);ppSize()}}
-function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.min(.05,rdt);adapt(rdt);fgUpd();{const ci=W.on&&W.isl&&W.isl!==GI&&W.isl.g.visible&&Math.hypot(C.position.x-W.isl.x,C.position.z-W.isl.z)<W.isl.r-25&&C.position.y>W.isl.top-6;GG.visible=!ci;if(PRI&&PRI.chk&&PRI.g.visible)for(const c of PRI.chk)c[0].visible=Math.abs(PRI.x+c[1]-C.position.x)+Math.abs(PRI.z+c[2]-C.position.z)<c[3]*1.35}t+=dt;dayT+=dt;
+function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.min(.1,rdt);adapt(rdt);fgUpd();{const ci=W.on&&W.isl&&W.isl!==GI&&W.isl.g.visible&&Math.hypot(C.position.x-W.isl.x,C.position.z-W.isl.z)<W.isl.r-25&&C.position.y>W.isl.top-6;GG.visible=!ci;if(PRI&&PRI.chk&&PRI.g.visible)for(const c of PRI.chk)c[0].visible=Math.abs(PRI.x+c[1]-C.position.x)+Math.abs(PRI.z+c[2]-C.position.z)<c[3]*1.35}t+=dt;dayT+=dt;
  // jour / nuit
  const ph=dayT/600*TAU,sy=Math.sin(ph),day=THREE.MathUtils.smoothstep(sy,-.35,.15),dusk=Math.max(0,1-Math.abs(sy)*3.5);
  const sd=new V(Math.cos(ph)*.7,sy,.45).normalize();
@@ -845,7 +845,7 @@ function frame(){requestAnimationFrame(frame);const rdt=clk.getDelta(),dt=Math.m
  fl.scale.set((.6+P.heat*.6)*(1+.05*SV.up.bru),.3+P.heat*1.2*(burn?1+Math.sin(t*40)*.15:1),.6+P.heat*.6);fl.visible=P.heat>.03;fL.intensity=P.heat*3;em.emissiveIntensity=P.heat*(.12+.8*(1-day))*(burn?1:.6);
  lL.intensity=(1-day)*1.5;pc.visible=!!M;ring.visible=P.anc>0;ring.rotation.z=t*2;ring.scale.setScalar(1+Math.sin(t*6)*.05);
  // caméra
- if(run)walkUpd(dt);
+ if(run){const n=Math.ceil(dt/.034);for(let k=0;k<n;k++)walkUpd(dt/n)}
  for(const v of VEH){const T=v.wp[v.k],dx=T.x-v.g.position.x,dz=T.z-v.g.position.z;if(Math.hypot(dx,dz)<10)v.k=(v.k+1)%v.wp.length;let da=Math.atan2(-dz,dx)-v.yw;da=Math.atan2(Math.sin(da),Math.cos(da));v.yw+=da*Math.min(1,dt*.5);v.g.rotation.y=v.yw;
   v.g.position.x+=Math.cos(v.yw)*v.sp*dt;v.g.position.z-=Math.sin(v.yw)*v.sp*dt;v.g.position.y+=Math.max(-2*dt,Math.min(2*dt,T.y-v.g.position.y));v.pr.rotation.x+=dt*14}
  {const FP2=W.on?W.p:P.p;FRU.setFromProjectionMatrix(FRM4.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));for(const I of isl){const dI=Math.hypot(I.x-FP2.x,I.z-FP2.z);I.g.visible=dI<950+I.r&&(!I.bR||I===W.isl||I===P.land||FRU.intersectsSphere(FSP.set(FSV.copy(I.g.position).add(I.bc),I.bR*1.1)));const nr=I.g.visible&&dI<I.r+260;if(I.lod&&nr!==I.nr){I.nr=nr;for(const o of I.lod)o.visible=nr}const c=I.chest;if(c){if(c.op&&c.lid.rotation.x>-1.9)c.lid.rotation.x-=dt*3;else if(!c.op&&Math.random()<.03&&I.g.visible&&c.wp.distanceToSquared(FP2)<4e3)emit(tmp2.copy(c.wp).setY(c.wp.y+1),3,0xffe066,2,2)}
