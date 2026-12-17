@@ -50,6 +50,25 @@ const P = { x: 0, y: 0, vx: 0, vy: 0, w: 28, h: 56, gr: false, face: 1, ph: 0, c
 const G = { score: 0, coins: 0, lives: 3, run: false, t: 0, cam: { x: 0, y: 0 }, won: false, sv: { un: 1, best: 0 } };
 try { Object.assign(G.sv, JSON.parse(localStorage.getItem('ruines') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('ruines', JSON.stringify(G.sv)); } catch (e) {} };
+// partie en cours : sauvegardée en continu, pour la retrouver même après avoir fermé l'appli ou l'onglet
+let live = false; // vrai quand une partie est en cours (pas finie, pas perdue)
+function snap() {
+  if (!live || !L.g) return;
+  try { localStorage.setItem('ruines_run', JSON.stringify({ i: L.i, score: G.score, lives: G.lives, coins: G.coins, hp: P.hp, en: P.en, x: P.x, y: P.y, cx: P.cx, cy: P.cy, face: P.face,
+    co: L.coins.map(o => [o.x, o.y]), ge: L.gems.map(o => [o.x, o.y]), bu: L.bugs.filter(b => !b.dead).map(b => [b.x, b.y, b.vx]), fl: L.flags.map(f => f.on ? 1 : 0) })); } catch (e) {}
+}
+function dropRun() { live = false; try { localStorage.removeItem('ruines_run'); } catch (e) {} }
+function savedRun() { try { const r = JSON.parse(localStorage.getItem('ruines_run') || 'null'); return r && STAGES[r.i] ? r : null; } catch (e) { return null; } }
+function resume() {
+  const r = savedRun(); if (!r) return;
+  loadLevel(r.i); G.score = r.score; G.lives = r.lives; G.coins = r.coins; P.hp = r.hp; P.en = r.en; P.cx = r.cx; P.cy = r.cy;
+  L.coins = r.co.map(([x, y]) => ({ x, y, t: rnd() * 6 })); L.gems = r.ge.map(([x, y]) => ({ x, y, t: rnd() * 6 }));
+  L.bugs = r.bu.map(([x, y, vx]) => ({ x, y, vx, ph: rnd() * 6, dead: 0 })); L.flags.forEach((f, k) => f.on = !!r.fl[k]);
+  P.x = r.x; P.y = r.y; P.face = r.face || 1; P.vx = P.vy = 0; P.inv = 1.5; G.cam.x = Math.max(0, Math.min(L.W * T - VW, P.x - VW * .38)); camY(true);
+  live = true; hud(true); $('ov').classList.add('hide'); G.run = true; last = performance.now(); loop();
+}
+setInterval(() => { if (G.run) snap(); }, 1500);
+addEventListener('pagehide', snap);
 
 const solid = (cx, cy) => {
   if (cx < 0 || cx >= L.W) return true;
@@ -551,11 +570,11 @@ function hurt(dx) {
 }
 function die() {
   G.lives--; hud();
-  if (G.lives < 0) { G.run = false; show('over'); return; }
+  if (G.lives < 0) { G.run = false; dropRun(); show('over'); return; }
   P.hp = 4; spawn(); hud();
 }
 function win() {
-  G.won = true; G.score += 2000 + P.hp * 500; SFX.win(); hud();
+  G.won = true; dropRun(); G.score += 2000 + P.hp * 500; SFX.win(); hud();
   if (L.i + 2 > G.sv.un) G.sv.un = Math.min(STAGES.length, L.i + 2);
   G.sv.best = Math.max(G.sv.best, G.score); save();
   setTimeout(() => { G.run = false; show('win'); }, 900);
@@ -650,18 +669,19 @@ function portrait() { const c = $('pc').getContext('2d'); c.clearRect(0, 0, 120,
 function show(k) {
   const ov = $('ov'), cd = $('card'); ov.classList.remove('hide');
   const stg = () => STAGES.map((s, i) => `<button class="go ${i < G.sv.un ? '' : 'dim'}" data-s="${i}">${s.n.split(' :')[0]}</button>`).join('');
-  if (k === 'title') cd.innerHTML = `<h1>LES RUINES<br>D'ÉMERAUDE</h1><h2>Cours, saute et explore les ruines des cascades</h2><div id="stg">${stg()}</div><p>Flèches ou boutons pour courir · bouton haut pour sauter · éclair pour foncer.<br>Saute sur les scarabées, ramasse les pièces et les cristaux, touche les drapeaux.</p>${G.sv.best ? `<p>Meilleur score : ${G.sv.best}</p>` : ''}`;
+  if (k === 'title') cd.innerHTML = `<h1>LES RUINES<br>D'ÉMERAUDE</h1><h2>Cours, saute et explore les ruines des cascades</h2>${savedRun() ? `<button class="go" id="cont">Continuer la partie (${STAGES[savedRun().i].n.split(' :')[0]})</button><p>ou commencer une étape :</p>` : ''}<div id="stg">${stg()}</div><p>Flèches ou boutons pour courir · bouton haut pour sauter · éclair pour foncer.<br>Saute sur les scarabées, ramasse les pièces et les cristaux, touche les drapeaux.</p>${G.sv.best ? `<p>Meilleur score : ${G.sv.best}</p>` : ''}`;
   else if (k === 'pause') cd.innerHTML = `<h1>PAUSE</h1><button class="go" id="res">Reprendre</button><button class="go dim" id="men">Menu</button>`;
   else if (k === 'win') cd.innerHTML = `<h1>ÉTAPE RÉUSSIE !</h1><h2>${STAGES[L.i].n}</h2><p>Score : ${G.score} · Pièces : ${G.coins}</p>${L.i + 1 < STAGES.length ? `<button class="go" data-s="${L.i + 1}">Étape suivante</button>` : '<h2>Tu as traversé toutes les ruines !</h2>'}<button class="go dim" id="men">Menu</button>`;
   else if (k === 'over') cd.innerHTML = `<h1>PERDU…</h1><h2>Score : ${G.score}</h2><button class="go" data-s="${L.i}">Rejouer</button><button class="go dim" id="men">Menu</button>`;
   cd.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (i >= G.sv.un) return; aInit(); start(i, k !== 'win'); });
   const r = $('res'); if (r) r.onclick = () => { ov.classList.add('hide'); G.run = true; last = performance.now(); loop(); };
   const m = $('men'); if (m) m.onclick = () => show('title');
+  const co = $('cont'); if (co) co.onclick = () => { aInit(); resume(); };
 }
-function pause() { if (!G.run) return; G.run = false; show('pause'); }
+function pause() { snap(); if (!G.run) return; G.run = false; show('pause'); }
 function start(i, fresh) {
   if (fresh) { G.score = 0; G.lives = 3; }
-  loadLevel(i); $('ov').classList.add('hide'); G.run = true; last = performance.now(); loop();
+  loadLevel(i); live = true; snap(); $('ov').classList.add('hide'); G.run = true; last = performance.now(); loop();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -691,4 +711,4 @@ addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout
 // démarrage
 resize(); loadLevel(0); render(); show('title');
 document.fonts && document.fonts.ready.then(() => hud(true));
-window.__dbg = { G, P, L, K, start, step, render, STAGES, drawHero, drawCoin, get DPR() { return DPR; } };
+window.__dbg = { G, P, L, K, start, resume, snap, step, render, STAGES, drawHero, drawCoin, get DPR() { return DPR; } };
