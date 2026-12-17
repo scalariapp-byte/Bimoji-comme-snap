@@ -18,5 +18,6 @@ fs.writeFileSync(path.join(www, 'fonts', 'lilita.css'),
   `@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(${fe}) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF}\n`);
 fs.writeFileSync(path.join(www, 'index.html'), html);
 fs.copyFileSync(path.join(root, 'game.js'), path.join(www, 'game.js'));
+fs.cpSync(path.join(root, 'assets'), path.join(www, 'assets'), { recursive: true });
 for (const e of fs.readdirSync(www, { recursive: true })) { const p = path.join(www, e); if (fs.statSync(p).isFile() && fs.statSync(p).size === 0) fail('fichier vide : ' + e); }
 console.log('www prêt');

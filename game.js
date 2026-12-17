@@ -46,7 +46,7 @@ function buildLevel(i) {
 
 // ---------------------------------------------------------------- état
 const L = { i: 0, W: 0, g: null, coins: [], gems: [], bugs: [], spikes: [], flags: [], crum: [], gate: null };
-const P = { x: 0, y: 0, vx: 0, vy: 0, w: 28, h: 52, gr: false, face: 1, ph: 0, coy: 0, buf: 0, inv: 0, dash: 0, en: 60, hp: 4, cx: 0, cy: 0, land: 0 };
+const P = { x: 0, y: 0, vx: 0, vy: 0, w: 28, h: 56, gr: false, face: 1, ph: 0, coy: 0, buf: 0, inv: 0, dash: 0, en: 60, hp: 4, cx: 0, cy: 0, land: 0 };
 const G = { score: 0, coins: 0, lives: 3, run: false, t: 0, cam: { x: 0, y: 0 }, won: false, sv: { un: 1, best: 0 } };
 try { Object.assign(G.sv, JSON.parse(localStorage.getItem('ruines') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('ruines', JSON.stringify(G.sv)); } catch (e) {} };
@@ -227,6 +227,8 @@ function paintWaterfall() { // texture de cascade (rayures verticales), défile 
   }
   const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(200,235,242,.8)'); g.addColorStop(.5, 'rgba(240,250,252,.65)'); g.addColorStop(1, 'rgba(200,235,242,.8)');
   x.globalCompositeOperation = 'destination-over'; x.fillStyle = g; x.fillRect(0, 0, 64, h * 2);
+  const e = x.createLinearGradient(0, 0, 64, 0); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(.3, 'rgba(0,0,0,1)'); e.addColorStop(.7, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = e; x.fillRect(0, 0, 64, h * 2); x.globalCompositeOperation = 'source-over';
   BG.wf = c;
 }
 function paintMist() {
@@ -560,16 +562,37 @@ function win() {
 }
 
 // ---------------------------------------------------------------- rendu
+// fond peint : l'image fournie, nettoyée (sans héros ni interface), répétée en miroir
+const PHOTO = new Image(); PHOTO.onload = () => { paintPhoto(); if (L.g) render(); }; PHOTO.src = 'assets/bg.jpg';
+const PFALLS = [{ x: 490, y: 70, w: 80, h: 380, a: .42 }, { x: 1046, y: 92, w: 62, h: 240, a: .38 }, { x: 992, y: 342, w: 80, h: 108, a: .42 }];
+function paintPhoto() {
+  if (!PHOTO.naturalWidth) return;
+  const h = SH * 1.17, s = h / PHOTO.naturalHeight, w = Math.round(PHOTO.naturalWidth * s), c = mk(w * 2, h), x = c.getContext('2d');
+  x.drawImage(PHOTO, 0, 0, w, h); x.save(); x.translate(w * 2, 0); x.scale(-1, 1); x.drawImage(PHOTO, 0, 0, w, h); x.restore();
+  BG.photo = { c, s, w };
+}
 function render() {
   const k = S, cx = G.cam.x, cy = G.cam.y;
   X.setTransform(1, 0, 0, 1, 0, 0);
-  X.drawImage(BG.sky, 0, 0);
+  if (BG.photo) {
+    const P2 = BG.photo, W = P2.c.width, off = ((cx * k * .3) % W + W) % W, yo = -(cy / (ROWS * T - VH)) * SH * .12 + SH * .02;
+    for (let x = -off; x < SW; x += W) {
+      X.drawImage(P2.c, x, yo);
+      for (const f of PFALLS) for (const fx0 of [f.x * P2.s, W - f.x * P2.s]) {
+        const fx = x + fx0, fw = f.w * P2.s; if (fx + fw < 0 || fx - fw > SW) continue;
+        const sy = (G.t * 220) % 256, fy = yo + f.y * P2.s, fh = f.h * P2.s;
+        X.globalAlpha = f.a; X.drawImage(BG.wf, 0, 256 - sy, 64, 256, fx - fw / 2, fy, fw, fh * .5); X.drawImage(BG.wf, 0, 256 - sy, 64, 256, fx - fw / 2, fy + fh * .5 - 1, fw, fh * .5 + 1);
+        X.globalAlpha = .45 * f.a; X.drawImage(BG.mist, fx - fw * 1.6, fy + fh * .7, fw * 3.2, fh * .5);
+      }
+      X.globalAlpha = 1;
+    }
+  } else X.drawImage(BG.sky, 0, 0);
   // rayons de soleil
   X.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 5; i++) { const a = .08 + .04 * Math.sin(G.t * .4 + i * 1.7); X.fillStyle = `rgba(255,240,200,${a})`; const x0 = SW * (.45 + i * .09) - cx * k * .02; X.beginPath(); X.moveTo(x0, 0); X.lineTo(x0 + SW * .04, 0); X.lineTo(x0 - SW * .12 + i * SW * .05, SH); X.lineTo(x0 - SW * .22 + i * SW * .05, SH); X.fill(); }
+  if (!BG.photo) for (let i = 0; i < 5; i++) { const a = (BG.photo ? .04 : .08) + .03 * Math.sin(G.t * .4 + i * 1.7); X.fillStyle = `rgba(255,240,200,${a})`; const x0 = SW * (.45 + i * .09) - cx * k * .02; X.beginPath(); X.moveTo(x0, 0); X.lineTo(x0 + SW * .04, 0); X.lineTo(x0 - SW * .12 + i * SW * .05, SH); X.lineTo(x0 - SW * .22 + i * SW * .05, SH); X.fill(); }
   X.globalCompositeOperation = 'source-over';
-  // couches de parallaxe et cascades animées
-  for (const Lr of BG.layers) {
+  // couches de parallaxe (seulement tant que l'image n'est pas chargée)
+  if (!BG.photo) for (const Lr of BG.layers) {
     const W = Lr.c.width, off = ((cx * Lr.f * k) % W + W) % W, yo = -cy * Lr.f * k * .5;
     for (let x = -off; x < SW; x += W) {
       X.drawImage(Lr.c, x, yo);
@@ -583,7 +606,7 @@ function render() {
     }
   }
   // brume qui dérive
-  X.globalAlpha = .28; for (let i = 0; i < 4; i++) { const mx = ((i * SW * .4 - cx * k * .6 + G.t * 12 * k) % (SW * 1.6) + SW * 1.6) % (SW * 1.6) - SW * .3; X.drawImage(BG.mist, mx, SH * .72, SW * .5, SH * .3); } X.globalAlpha = 1;
+  X.globalAlpha = .18; for (let i = 0; i < 4; i++) { const mx = ((i * SW * .4 - cx * k * .6 + G.t * 12 * k) % (SW * 1.6) + SW * 1.6) % (SW * 1.6) - SW * .3; X.drawImage(BG.mist, mx, SH * .72, SW * .5, SH * .3); } X.globalAlpha = 1;
   // monde
   X.setTransform(k, 0, 0, k, -cx * k, -cy * k);
   const c0 = Math.floor(cx / (CHW * T)), c1 = Math.floor((cx + VW) / (CHW * T));
@@ -597,9 +620,9 @@ function render() {
   for (const b of L.bugs) drawBug(X, b, 1.3);
   const st = !P.gr ? 'air' : Math.abs(P.vx) > 30 ? 'run' : 'idle';
   if (!(P.inv > 0 && Math.floor(G.t * 16) % 2)) {
-    if (P.dash > 0) { X.globalAlpha = .3; drawHero(X, P.x - P.face * 26, P.y, .92, P.face, 'run', P.ph, G.t); X.globalAlpha = 1; }
+    if (P.dash > 0) { X.globalAlpha = .3; drawHero(X, P.x - P.face * 26, P.y, 1.06, P.face, 'run', P.ph, G.t); X.globalAlpha = 1; }
     X.fillStyle = 'rgba(30,20,10,.25)'; X.beginPath(); X.ellipse(P.x, P.gr ? P.y : P.y + 2, 14, 3, 0, 0, 7); X.fill();
-    drawHero(X, P.x, P.y + 1, .92, P.face, st, P.ph, G.t);
+    drawHero(X, P.x, P.y + 1, 1.06, P.face, st, P.ph, G.t);
   }
   for (const p of PT) { X.globalAlpha = Math.max(0, p.l / p.m) * .8; X.fillStyle = p.c; X.beginPath(); X.arc(p.x, p.y, p.s * (1.4 - p.l / p.m * .6) * .5, 0, 7); X.fill(); } X.globalAlpha = 1;
   // premier plan : feuilles dans les coins
@@ -660,12 +683,12 @@ function loop() {
 function resize() {
   SW = Math.round(innerWidth * DPR); SH = Math.round(innerHeight * DPR); cv.width = SW; cv.height = SH;
   S = SH / VH; VW = SW / S;
-  paintSky(); for (let i = 0; i < LAYERS.length; i++) paintLayer(i); paintWaterfall(); paintMist(); paintFG(); paintTiles(); paintSprites(); paintVignette(); TC.clear();
+  paintSky(); for (let i = 0; i < LAYERS.length; i++) paintLayer(i); paintWaterfall(); paintMist(); paintFG(); paintTiles(); paintSprites(); paintVignette(); paintPhoto(); TC.clear();
   if (L.g) render();
 }
 addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
 
 // démarrage
-resize(); loadLevel(0); portrait(); render(); show('title');
+resize(); loadLevel(0); render(); show('title');
 document.fonts && document.fonts.ready.then(() => hud(true));
 window.__dbg = { G, P, L, K, start, step, render, STAGES, drawHero, drawCoin, get DPR() { return DPR; } };

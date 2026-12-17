@@ -14,7 +14,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#20301e;font-family:
 .frame{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:12px;
  background:linear-gradient(180deg,#8a5a32,#5e3a1e);border:3px solid #3b230f;box-shadow:inset 0 2px 0 #b07a48,0 3px 0 #2a180a}
 .por{width:58px;height:58px;border-radius:50%;border:3px solid #d9a441;background:#3a6f9a;overflow:hidden;flex:none}
-.por canvas{width:100%;height:100%}
+.por img{width:118%;height:118%;margin:-4% 0 0 -9%;object-fit:cover;display:block}
 .col{display:flex;flex-direction:column;gap:5px}
 #hearts{display:flex;gap:3px}
 #hearts svg{width:24px;height:22px}
@@ -54,7 +54,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#20301e;font-family:
 <body>
 <canvas id="c"></canvas>
 <div class="hud" id="hl">
- <div class="frame"><div class="por"><canvas id="pc" width="120" height="120"></canvas></div>
+ <div class="frame"><div class="por"><img src="assets/portrait.jpg" alt=""></div>
   <div class="col"><div id="hearts"></div>
    <div class="barw"><div class="bolt"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#ffd34a"/></svg></div><div class="bar"><div id="en"></div></div></div></div></div>
  <div id="coins"><svg viewBox="0 0 32 32" width="30" height="30"><ellipse cx="16" cy="16" rx="13" ry="14" fill="#b87a10"/><ellipse cx="15" cy="15" rx="12" ry="13" fill="#ffd34a"/><ellipse cx="15" cy="15" rx="8" ry="9" fill="none" stroke="#e0a21a" stroke-width="2"/><rect x="13" y="9" width="4" height="12" rx="2" fill="#fff6c8"/></svg><span id="cn">x0</span></div>
