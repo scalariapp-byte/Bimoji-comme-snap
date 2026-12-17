@@ -1,16 +1,8 @@
-# Les Vents d'Aerith
+# Les Ruines d'Émeraude
 
-Jeu 3D de montgolfière (Three.js) pour Android, empaqueté avec Capacitor.
+Jeu de plateforme 2D pour Android : un jeune aventurier traverse des ruines de jungle aux cascades.
+Cours, saute, fonce (éclair), écrase les scarabées, ramasse pièces et cristaux, touche les drapeaux et atteins la porte du temple.
 
-- `index.html` : le jeu complet (version web).
-- `tools/build-www.mjs` : copie le jeu dans `www/` avec Three.js et la police en local (jeu hors ligne).
-- `tools/make-icons.cjs` : génère les icônes Android.
-- `android/` : projet Android (paysage, plein écran).
-- `.claude/skills/mobile-game-dev/` : le Mobile Game Playbook (MIT, Ahmad1765/claude-mobile-game-playbook).
-
-## Construire l'APK
-
-Il faut Node 22+, le JDK 21 et le SDK Android (plateforme 36).
-
-    npm install
-    npm run apk        # → android/app/build/outputs/apk/debug/app-debug.apk
+- `index.html` + `game.js` : tout le jeu (décor peint par le code, aucune image externe).
+- `npm run build:www` puis `npx cap sync android` et `cd android && ./gradlew assembleDebug`.
+- APK : `apk/RuinesEmeraude.apk`.

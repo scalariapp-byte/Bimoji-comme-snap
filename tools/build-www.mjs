@@ -1,45 +1,22 @@
-// Construit le dossier www/ de l'app Android à partir de index.html :
-// les bibliothèques et la police sont copiées en local pour que le jeu marche hors ligne.
+// Construit www/ pour l'app Android : la police est copiée en local pour jouer hors ligne.
 import fs from 'node:fs';
 import path from 'node:path';
-
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const www = path.join(root, 'www');
-const nm = p => path.join(root, 'node_modules', p);
 const fail = m => { console.error('build-www: ' + m); process.exit(1); };
-
 fs.rmSync(www, { recursive: true, force: true });
-fs.mkdirSync(path.join(www, 'vendor', 'fonts'), { recursive: true });
-
+fs.mkdirSync(path.join(www, 'fonts'), { recursive: true });
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const swap = (from, to) => { if (!html.includes(from)) fail('introuvable : ' + from); html = html.replaceAll(from, to); };
-
-swap('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'vendor/three.min.js');
-swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js', 'vendor/Sky.js');
-swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', 'vendor/GLTFLoader.js');
-swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js', 'vendor/SkeletonUtils.js');
-swap('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js', 'vendor/meshopt_decoder.js');
-html = html.replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link href="vendor/fonts/fredoka.css" rel="stylesheet">');
-if (/https?:\/\/(cdn|fonts)/.test(html)) fail('il reste une ressource en ligne');
-
-fs.copyFileSync(nm('three/build/three.min.js'), path.join(www, 'vendor', 'three.min.js'));
-fs.copyFileSync(nm('three/examples/js/objects/Sky.js'), path.join(www, 'vendor', 'Sky.js'));
-fs.copyFileSync(nm('three/examples/js/loaders/GLTFLoader.js'), path.join(www, 'vendor', 'GLTFLoader.js'));
-fs.copyFileSync(nm('three/examples/js/utils/SkeletonUtils.js'), path.join(www, 'vendor', 'SkeletonUtils.js'));
-fs.copyFileSync(nm('three/examples/js/libs/meshopt_decoder.js'), path.join(www, 'vendor', 'meshopt_decoder.js'));
-fs.cpSync(path.join(root, 'lib'), path.join(www, 'lib'), { recursive: true });
-fs.cpSync(path.join(root, 'models'), path.join(www, 'models'), { recursive: true });
-let css = '';
-for (const w of [400, 600, 700]) {
-  const f = `fredoka-latin-${w}-normal.woff2`;
-  fs.copyFileSync(nm('@fontsource/fredoka/files/' + f), path.join(www, 'vendor', 'fonts', f));
-  css += `@font-face{font-family:Fredoka;font-style:normal;font-weight:${w};font-display:swap;src:url(${f}) format('woff2')}\n`;
-}
-fs.writeFileSync(path.join(www, 'vendor', 'fonts', 'fredoka.css'), css);
+const link = /<link href="https:\/\/fonts\.googleapis\.com[^>]*>/;
+if (!link.test(html)) fail('lien de police introuvable');
+html = html.replace(link, '<link href="fonts/lilita.css" rel="stylesheet">');
+if (/https?:\/\//.test(html)) fail('il reste une ressource en ligne');
+const f = 'lilita-one-latin-400-normal.woff2', fe = 'lilita-one-latin-ext-400-normal.woff2';
+for (const x of [f, fe]) fs.copyFileSync(path.join(root, 'node_modules/@fontsource/lilita-one/files', x), path.join(www, 'fonts', x));
+fs.writeFileSync(path.join(www, 'fonts', 'lilita.css'),
+  `@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(${f}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}\n` +
+  `@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(${fe}) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF}\n`);
 fs.writeFileSync(path.join(www, 'index.html'), html);
-
-for (const f of fs.readdirSync(www, { recursive: true })) {
-  const p = path.join(www, f);
-  if (fs.statSync(p).isFile() && fs.statSync(p).size === 0) fail('fichier vide : ' + f);
-}
-console.log('www/ prêt');
+fs.copyFileSync(path.join(root, 'game.js'), path.join(www, 'game.js'));
+for (const e of fs.readdirSync(www, { recursive: true })) { const p = path.join(www, e); if (fs.statSync(p).isFile() && fs.statSync(p).size === 0) fail('fichier vide : ' + e); }
+console.log('www prêt');

@@ -1,18 +1,15 @@
 {
-  "name": "les-vents-d-aerith",
+  "name": "ruines-emeraude",
   "version": "1.0.0",
   "private": true,
-  "description": "Les Vents d'Aerith : jeu 3D de montgolfière pour Android",
+  "description": "Les Ruines d'Émeraude : jeu de plateforme 2D pour Android",
   "scripts": {
-    "build:www": "node tools/build-www.mjs",
-    "sync": "npm run build:www && npx cap sync android",
-    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+    "build:www": "node tools/build-www.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",
     "@capacitor/core": "8.7.1",
-    "three": "0.128.0",
-    "@fontsource/fredoka": "5.2.8"
+    "@fontsource/lilita-one": "5.2.8"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1"
